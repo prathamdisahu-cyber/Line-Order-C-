@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LINE ORDER – C++ Coding Challenge</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D Coding Laboratory Canvas -->
+  <canvas id="bg-canvas" aria-label="3D C++ Coding Laboratory"></canvas>
+
+  <!-- Subtle radial vignette overlay for UI contrast -->
+  <div class="vignette-overlay"></div>
+
+  <!-- Top Persistent HUD Controls -->
+  <header class="top-hud" id="top-hud">
+    <div class="hud-brand" id="hud-brand-home" title="Go to Home Screen">
+      <span class="brand-chip">C++ LAB</span>
+      <span class="brand-text">LINE ORDER</span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat-pill" title="Total Score">
+        <span class="stat-icon">⚡</span>
+        <span id="hud-score">0</span> <small>PTS</small>
+      </div>
+      <div class="stat-pill" title="Stars Earned">
+        <span class="stat-icon">⭐</span>
+        <span id="hud-stars">0</span><small>/45</small>
+      </div>
+      <button class="hud-btn" id="btn-hud-voice" title="Toggle Voice Coach">
+        <span id="hud-voice-icon">🗣️</span>
+        <span class="hud-btn-label" id="hud-voice-label">VOICE ON</span>
+      </button>
+      <button class="hud-btn" id="btn-hud-sound" title="Audio & Volume Settings">
+        <span id="hud-sound-icon">🔊</span>
+        <span class="hud-btn-label">AUDIO</span>
+      </button>
+      <button class="hud-btn" id="btn-fullscreen" title="Toggle Fullscreen Mode">
+        <span id="fullscreen-icon">⛶</span>
+        <span class="hud-btn-label" id="fullscreen-label">FULLSCREEN</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. HOME SCREEN ==================== -->
+  <main id="ui-root">
+    <section id="screen-home" class="screen active">
+      <div class="home-hero">
+        <div class="hero-badge">INTERACTIVE 3D EDUCATIONAL GAME • CLASSES 6–8</div>
+        <h1 class="game-title" data-text="LINE ORDER">LINE ORDER</h1>
+        <p class="game-subtitle">C++ CODING CHALLENGE</p>
+        <p class="hero-tagline">
+          Step into the futuristic 3D C++ Lab! All 15 coding challenges are unlocked—arrange code blocks,
+          preview output, learn step-by-step, and replay anytime.
+        </p>
+
+        <div class="home-actions">
+          <button id="btn-play-game" class="game-btn btn-primary btn-xl">
+            <span class="btn-icon">▶</span>
+            <span>PLAY GAME</span>
+          </button>
+          <div class="home-secondary-grid">
+            <button id="btn-levels" class="game-btn btn-glass">
+              <span class="btn-icon">🗂️</span>
+              <span>LEVELS (1–15)</span>
+            </button>
+            <button id="btn-howto" class="game-btn btn-glass">
+              <span class="btn-icon">📘</span>
+              <span>HOW TO PLAY</span>
+            </button>
+            <button id="btn-progress" class="game-btn btn-glass">
+              <span class="btn-icon">🏆</span>
+              <span>MY PROGRESS</span>
+            </button>
+            <button id="btn-sound-toggle" class="game-btn btn-glass">
+              <span class="btn-icon" id="home-sound-icon">🔊</span>
+              <span id="home-sound-text">SOUND ON</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Special Game Modes Quick Strip -->
+        <div class="special-strip">
+          <div class="strip-label">SPECIAL GAME MODES</div>
+          <div class="strip-buttons">
+            <button class="mode-pill mode-time" data-special="time">
+              <span>⏱️</span> SPEED CHALLENGE
+            </button>
+            <button class="mode-pill mode-broken" data-special="broken">
+              <span>🛠️</span> BROKEN CODE MISSION
+            </button>
+            <button class="mode-pill mode-boss" data-special="boss">
+              <span>👑</span> BOSS LEVEL
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LEVEL SELECTION SCREEN ==================== -->
+    <section id="screen-levels" class="screen">
+      <div class="screen-container glass-panel">
+        <div class="screen-header">
+          <div>
+            <h2>SELECT ANY MISSION</h2>
+            <p class="screen-sub">All 15 levels are AVAILABLE immediately—pick any topic or replay anytime with unlimited attempts!</p>
+          </div>
+          <button class="game-btn btn-glass btn-sm" id="btn-levels-back">← HOME</button>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="category-tabs">
+          <button class="cat-tab active" data-cat="all">ALL LEVELS (1–15)</button>
+          <button class="cat-tab" data-cat="beginner">BEGINNER (1–5)</button>
+          <button class="cat-tab" data-cat="intermediate">INTERMEDIATE (6–10)</button>
+          <button class="cat-tab" data-cat="advanced">ADVANCED (11–15)</button>
+          <button class="cat-tab" data-cat="special">SPECIAL MODES</button>
+        </div>
+
+        <div id="levels-content" class="levels-scroll"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. MAIN GAMEPLAY WORKSPACE ==================== -->
+    <section id="screen-play" class="screen">
+      <div class="play-topbar glass-panel">
+        <div class="play-meta">
+          <button class="game-btn btn-glass btn-xs" id="btn-play-back">← LEVELS</button>
+          <span class="level-badge" id="play-level-badge">LEVEL 1</span>
+          <div class="play-titles">
+            <h2 id="play-title">Hello World</h2>
+            <span id="play-topic" class="topic-sub">Your First C++ Program</span>
+          </div>
+        </div>
+        <div class="play-status">
+          <div id="timer-box" class="timer-box hidden">
+            <span>⏱️</span> <span id="timer-label">Bonus:</span> <span id="timer-value">60s</span>
+          </div>
+          <div class="attempt-pill">
+            Attempt: <strong id="play-attempt">1</strong> • Unlimited Tries • Reward: <strong id="play-reward">100</strong> pts
+          </div>
+        </div>
+      </div>
+
+      <div class="play-grid">
+        <!-- LEFT SIDE: 3D Teacher Stage + Friendly Teacher Speech Bubble -->
+        <aside class="play-left">
+          <div class="teacher-stage-spacer" aria-hidden="true"></div>
+          <div class="teacher-bubble glass-panel">
+            <div class="teacher-header">
+              <span class="teacher-tag">👩‍🏫 COACH BYTE (C++ TEACHER)</span>
+              <button class="speak-btn" id="btn-speak-question" title="Read instruction aloud">🔊 Read</button>
+            </div>
+            <p id="teacher-message">
+              Welcome to the lab! Drag the shuffled C++ blocks on the right into the numbered slots in order.
+            </p>
+          </div>
+        </aside>
+
+        <!-- CENTER: BUILD YOUR CODE Workspace + Realistic Computer Terminal -->
+        <section class="play-center glass-panel">
+          <div class="workspace-header">
+            <div class="ws-title-row">
+              <span class="ws-dot"></span>
+              <h3>BUILD YOUR CODE</h3>
+            </div>
+            <span class="ws-hint-badge">Drag, swap, or click ✕ to remove</span>
+          </div>
+
+          <div class="question-banner" id="play-question">
+            Arrange the blocks to print "Hello, World!" on the screen.
+          </div>
+
+          <div class="workspace-slots" id="workspace-slots"></div>
+
+          <!-- Realistic Simulated Computer Terminal + Expected Output Preview -->
+          <div class="console-box">
+            <div class="console-header">
+              <div class="term-dots">
+                <span class="tdot t-red"></span>
+                <span class="tdot t-amber"></span>
+                <span class="tdot t-green"></span>
+                <span class="term-title">C++ TERMINAL SIMULATOR</span>
+              </div>
+              <span class="sim-disclaimer">JS-Simulated C++ Lab Engine</span>
+            </div>
+            <div class="expected-preview-row">
+              <span class="exp-label">🎯 Expected Output:</span>
+              <code id="expected-output-preview" class="exp-code">Hello, World!</code>
+            </div>
+            <pre id="console-output" class="console-output">&gt; Click "RUN CODE" or "CHECK ANSWER" to simulate execution...</pre>
+          </div>
+        </section>
+
+        <!-- RIGHT SIDE: Randomly Shuffled C++ Code Blocks -->
+        <aside class="play-right glass-panel">
+          <div class="tray-header">
+            <div>
+              <h3>CODE BLOCKS</h3>
+              <span class="tray-sub">Shuffled C++ Statements</span>
+            </div>
+            <button id="btn-shuffle" class="game-btn btn-glass btn-xs" title="Shuffle remaining code blocks">
+              🔀 SHUFFLE
+            </button>
+          </div>
+          <div class="blocks-tray" id="blocks-tray"></div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM ACTION BAR -->
+      <footer class="play-bottom glass-panel">
+        <button id="btn-check" class="game-btn btn-success">
+          <span>✅</span> CHECK ANSWER
+        </button>
+        <button id="btn-run" class="game-btn btn-cyan">
+          <span>⚡</span> RUN CODE
+        </button>
+        <button id="btn-hint" class="game-btn btn-amber">
+          <span>💡</span> HINT (<span id="hint-step-label">Step 1</span>)
+        </button>
+        <button id="btn-solution" class="game-btn btn-violet">
+          <span>👁️</span> SHOW SOLUTION
+        </button>
+        <button id="btn-reset" class="game-btn btn-danger-outline">
+          <span>↺</span> RESET
+        </button>
+      </footer>
+    </section>
+
+    <!-- ==================== 4. HOW TO PLAY SCREEN ==================== -->
+    <section id="screen-howto" class="screen">
+      <div class="screen-container glass-panel howto-container">
+        <div class="screen-header">
+          <div>
+            <h2>HOW TO PLAY</h2>
+            <p class="screen-sub">Follow these 7 easy steps to master C++ programming—with unlimited hints and retries!</p>
+          </div>
+          <button class="game-btn btn-glass btn-sm" id="btn-howto-back">← HOME</button>
+        </div>
+
+        <div class="howto-steps">
+          <div class="step-card">
+            <div class="step-num">1</div>
+            <h4>Read the Programming Question</h4>
+            <p>Check the mission prompt and Expected Output preview in the BUILD YOUR CODE workspace.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">2</div>
+            <h4>Look at the Shuffled Code Blocks</h4>
+            <p>Inspect the C++ statements on the right panel. Click SHUFFLE anytime for a fresh mix!</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">3</div>
+            <h4>Drag Each Block into the Workspace</h4>
+            <p>Drag and drop blocks smoothly (or tap/click to place) into numbered slots 01, 02, 03...</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">4</div>
+            <h4>Arrange, Swap, or Remove Blocks</h4>
+            <p>Drag placed blocks onto each other to swap, click ✕ to remove, or use RUN CODE to test your order!</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">5</div>
+            <h4>Use Hints or Show Solution Anytime</h4>
+            <p>Enjoy unlimited attempts, step-by-step hints, and a Show Solution helper whenever you get stuck.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">6</div>
+            <h4>Read the Code Explanation</h4>
+            <p>After completing a level, see the terminal output and a simple line-by-line explanation of every C++ statement.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">7</div>
+            <h4>Replay Any Level & Track Progress</h4>
+            <p>All 15 levels are open from the start—earn stars, unlock achievement badges, and replay anytime!</p>
+          </div>
+        </div>
+
+        <div class="howto-footer">
+          <button class="game-btn btn-primary" id="btn-howto-start">▶ START CODING NOW</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. PROGRESS DASHBOARD SCREEN ==================== -->
+    <section id="screen-progress" class="screen">
+      <div class="screen-container glass-panel">
+        <div class="screen-header">
+          <div>
+            <h2>PROGRESS DASHBOARD & ACHIEVEMENTS</h2>
+            <p class="screen-sub">All completed levels, best scores, stars, and badges are saved automatically in LocalStorage.</p>
+          </div>
+          <button class="game-btn btn-glass btn-sm" id="btn-progress-back">← HOME</button>
+        </div>
+
+        <div class="progress-summary-grid">
+          <div class="summary-card">
+            <span class="sum-label">TOTAL SCORE</span>
+            <strong class="sum-val text-cyan" id="prog-score">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="sum-label">LEVELS COMPLETED</span>
+            <strong class="sum-val text-emerald" id="prog-levels">0 / 15</strong>
+          </div>
+          <div class="summary-card">
+            <span class="sum-label">STARS EARNED</span>
+            <strong class="sum-val text-amber" id="prog-stars">0 / 45</strong>
+          </div>
+          <div class="summary-card">
+            <span class="sum-label">BADGES UNLOCKED</span>
+            <strong class="sum-val text-violet" id="prog-badges-count">0 / 8</strong>
+          </div>
+        </div>
+
+        <div class="progress-scroll-body">
+          <h3 class="section-heading">LEVEL-BY-LEVEL PROGRESS (CLICK TO PLAY OR REPLAY)</h3>
+          <div id="levels-progress-grid" class="levels-progress-grid"></div>
+
+          <h3 class="section-heading mt-14">ACHIEVEMENT BADGES</h3>
+          <div id="badges-grid" class="badges-grid"></div>
+        </div>
+
+        <div class="progress-footer">
+          <button class="game-btn btn-danger-outline btn-sm" id="btn-reset-progress">
+            🗑️ RESET SAVED SCORES
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== LEARNING & LEVEL COMPLETE MODAL ==================== -->
+  <div id="modal-learning" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel learning-modal">
+      <div class="learning-celebration">
+        <div class="celebrate-stars" id="learn-stars">⭐⭐⭐</div>
+        <h2 id="learn-banner">PERFECT! CODE ARRANGED SUCCESSFULLY!</h2>
+        <div class="reward-chips">
+          <span class="reward-chip">+<strong id="learn-points">100</strong> Points</span>
+          <span class="reward-chip" id="learn-badge-chip" style="display:none;">🏅 New Badge!</span>
+        </div>
+      </div>
+
+      <div class="learning-body">
+        <div class="learning-topic-bar">
+          <span class="topic-pill">LEARNING CARD</span>
+          <h3 id="learn-topic-name">Topic Name</h3>
+        </div>
+
+        <div class="learn-grid">
+          <div class="learn-block">
+            <h4>📖 Simple Definition</h4>
+            <p id="learn-definition"></p>
+            <h4 class="mt-12">💡 Easy Explanation</h4>
+            <p id="learn-explanation"></p>
+            <h4 class="mt-12">⚙️ Why This Code Works</h4>
+            <p id="learn-why"></p>
+          </div>
+          <div class="learn-block">
+            <h4>🧩 Completed C++ Code</h4>
+            <pre class="learn-code" id="learn-code"></pre>
+            <h4 class="mt-12">💻 Program Output (Simulated)</h4>
+            <pre class="learn-output" id="learn-output"></pre>
+          </div>
+        </div>
+
+        <div class="learn-block mt-12">
+          <h4>🔎 Line-by-Line C++ Code Explanation</h4>
+          <ul id="learn-statements" class="statements-list"></ul>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="game-btn btn-glass" id="btn-learn-replay">↺ REPLAY LEVEL</button>
+        <button class="game-btn btn-glass" id="btn-learn-levels">🗂️ ALL LEVELS</button>
+        <button class="game-btn btn-primary" id="btn-learn-next">NEXT LEVEL ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHOW SOLUTION MODAL ==================== -->
+  <div id="modal-solution" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel solution-modal">
+      <div class="modal-top">
+        <h3>👁️ CORRECT C++ SOLUTION</h3>
+        <button class="close-x" id="btn-close-solution">✕</button>
+      </div>
+      <p class="screen-sub">Study the exact order of each C++ statement below, then try arranging it or apply it to the workspace!</p>
+      <ol id="solution-lines-list" class="solution-lines-list"></ol>
+      <div class="modal-actions">
+        <button class="game-btn btn-glass" id="btn-solution-close">CLOSE & TRY MYSELF</button>
+        <button class="game-btn btn-primary" id="btn-solution-apply">✨ FILL INTO WORKSPACE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUDIO & VOICE SETTINGS MODAL ==================== -->
+  <div id="modal-audio" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel small-modal">
+      <div class="modal-top">
+        <h3>🔊 SOUND & VOICE SETTINGS</h3>
+        <button class="close-x" id="btn-close-audio">✕</button>
+      </div>
+      <div class="settings-list">
+        <label class="setting-row">
+          <span>Master Sound Effects</span>
+          <input type="checkbox" id="opt-sound-enabled" />
+        </label>
+        <label class="setting-row">
+          <span>Background Lab Music</span>
+          <input type="checkbox" id="opt-music-enabled" />
+        </label>
+        <label class="setting-row">
+          <span>Friendly English Voice Coach</span>
+          <input type="checkbox" id="opt-voice-enabled" />
+        </label>
+        <div class="setting-slider">
+          <div class="slider-labels">
+            <span>Music Volume</span>
+            <span id="lbl-music-vol">35%</span>
+          </div>
+          <input type="range" id="opt-music-vol" min="0" max="100" value="35" />
+        </div>
+        <div class="setting-slider">
+          <div class="slider-labels">
+            <span>SFX & Voice Volume</span>
+            <span id="lbl-sfx-vol">65%</span>
+          </div>
+          <input type="range" id="opt-sfx-vol" min="0" max="100" value="65" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="game-btn btn-primary" id="btn-done-audio">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESET PROGRESS CONFIRM MODAL ==================== -->
+  <div id="modal-confirm-reset" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel small-modal text-center">
+      <h2>Reset Saved Scores & Badges?</h2>
+      <p class="mt-8">This clears your saved scores, stars, and achievement badges. All 15 levels remain unlocked!</p>
+      <div class="modal-actions center">
+        <button class="game-btn btn-glass" id="btn-cancel-reset">CANCEL</button>
+        <button class="game-btn btn-danger" id="btn-confirm-reset">YES, RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts: Local Three.js + Modular Game Architecture -->
+  <script src="vendor/three.min.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/cppSimulator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/dragdrop.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+/**
+ * Line Order – C++ Coding Challenge
+ * Unified Drag-and-Drop Engine:
+ * - Native HTML5 Drag and Drop (Desktop mouse)
+ * - Smooth Pointer/Touch Drag-and-Drop with floating ghost preview (Touchscreens & Tablets)
+ * - Click-to-Select & Tap-to-Place / Swap support
+ * - One-click Remove button on placed blocks + Shuffle tray + Duplicate block prevention
+ */
+(function (global) {
+  'use strict';
+
+  class DragDropController {
+    constructor(options) {
+      this.workspaceEl = options.workspaceEl;
+      this.trayEl = options.trayEl;
+      this.sound = options.sound;
+      this.onUpdate = options.onUpdate || (() => {});
+
+      this.slots = []; // Array of block objects or null
+      this.trayBlocks = []; // Unplaced block objects
+      this.selectedSource = null; // { origin: 'tray'|'slot', index: number }
+      this.justPlacedSlotIndex = -1;
+
+      this.dragState = null; // HTML5 drag payload
+      this.touchDrag = null; // Touch/Pointer drag payload
+      this.ghostEl = null;
+
+      this.bindGlobalPointerEvents();
+    }
+
+    /**
+     * Initialize puzzle state with duplicate prevention
+     * @param {Array<Object>} shuffledTrayBlocks
+     * @param {Array<Object|null>} initialSlots
+     */
+    setPuzzle(shuffledTrayBlocks, initialSlots) {
+      this.trayBlocks = shuffledTrayBlocks.slice();
+      this.slots = initialSlots.slice();
+      this.selectedSource = null;
+      this.justPlacedSlotIndex = -1;
+      this.clearTouchGhost();
+      this.enforceNoDuplicates();
+      this.render();
+    }
+
+    getPlacedBlocks() {
+      return this.slots.slice();
+    }
+
+    /**
+     * Guarantees no block ID can ever appear twice across slots and tray
+     */
+    enforceNoDuplicates() {
+      const seen = new Set();
+      this.slots = this.slots.map((b) => {
+        if (!b) return null;
+        if (seen.has(b.id)) return null;
+        seen.add(b.id);
+        return b;
+      });
+      this.trayBlocks = this.trayBlocks.filter((b) => {
+        if (!b || seen.has(b.id)) return false;
+        seen.add(b.id);
+        return true;
+      });
+    }
+
+    /**
+     * Re-shuffles only the unplaced blocks remaining in the right-side tray
+     * @returns {boolean} true if shuffled, false if fewer than 2 blocks in tray
+     */
+    shuffleTray() {
+      if (this.trayBlocks.length < 2) return false;
+      const before = this.trayBlocks.map((b) => b.id).join(',');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        for (let i = this.trayBlocks.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = this.trayBlocks[i];
+          this.trayBlocks[i] = this.trayBlocks[j];
+          this.trayBlocks[j] = tmp;
+        }
+        if (this.trayBlocks.map((b) => b.id).join(',') !== before) break;
+      }
+      this.selectedSource = null;
+      this.render();
+      return true;
+    }
+
+    clearErrorHighlights() {
+      this.workspaceEl.querySelectorAll('.code-slot').forEach((el) => {
+        el.classList.remove('slot-error', 'slot-success');
+      });
+    }
+
+    highlightErrorSlot(index) {
+      this.clearErrorHighlights();
+      const slotEl = this.workspaceEl.querySelector(`.code-slot[data-slot-index="${index}"]`);
+      if (slotEl) {
+        slotEl.classList.add('slot-error');
+        slotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    highlightAllSuccess() {
+      this.clearErrorHighlights();
+      this.workspaceEl.querySelectorAll('.code-slot').forEach((el) => {
+        el.classList.add('slot-success');
+      });
+    }
+
+    // Move, replace, swap, or remove blocks cleanly between tray and workspace slots
+    moveBlock(fromOrigin, fromIdx, toOrigin, toIdx) {
+      if (fromOrigin === toOrigin && fromIdx === toIdx) return;
+
+      this.justPlacedSlotIndex = -1;
+
+      if (fromOrigin === 'tray' && toOrigin === 'slot') {
+        const incoming = this.trayBlocks[fromIdx];
+        if (!incoming) return;
+        // Prevent duplicate placement if somehow already in slots
+        const existingSlotIdx = this.slots.findIndex((b) => b && b.id === incoming.id);
+        if (existingSlotIdx !== -1) {
+          this.slots[existingSlotIdx] = null;
+        }
+        const displaced = this.slots[toIdx];
+        this.slots[toIdx] = incoming;
+        if (displaced) {
+          this.trayBlocks.splice(fromIdx, 1, displaced);
+          this.sound.playSwap();
+        } else {
+          this.trayBlocks.splice(fromIdx, 1);
+          this.sound.playDrop();
+        }
+        this.justPlacedSlotIndex = toIdx;
+      } else if (fromOrigin === 'slot' && toOrigin === 'slot') {
+        const blockA = this.slots[fromIdx];
+        if (!blockA) return;
+        const blockB = this.slots[toIdx];
+        this.slots[toIdx] = blockA;
+        this.slots[fromIdx] = blockB || null;
+        this.justPlacedSlotIndex = toIdx;
+        if (blockB) {
+          this.sound.playSwap();
+        } else {
+          this.sound.playDrop();
+        }
+      } else if (fromOrigin === 'slot' && toOrigin === 'tray') {
+        const removed = this.slots[fromIdx];
+        if (!removed) return;
+        this.slots[fromIdx] = null;
+        if (!this.trayBlocks.some((b) => b.id === removed.id)) {
+          this.trayBlocks.push(removed);
+        }
+        this.sound.playDrop();
+      }
+
+      this.selectedSource = null;
+      this.enforceNoDuplicates();
+      this.render();
+      this.onUpdate(this.slots);
+    }
+
+    createBlockElement(block, origin, index) {
+      const el = document.createElement('div');
+      el.className = 'code-block';
+      el.setAttribute('draggable', 'true');
+      el.dataset.origin = origin;
+      el.dataset.index = String(index);
+      el.dataset.blockId = block.id;
+
+      if (
+        this.selectedSource &&
+        this.selectedSource.origin === origin &&
+        this.selectedSource.index === index
+      ) {
+        el.classList.add('is-selected');
+      }
+
+      const grip = document.createElement('span');
+      grip.className = 'block-grip';
+      grip.textContent = '⋮⋮';
+
+      const codeSpan = document.createElement('code');
+      codeSpan.className = 'block-code';
+      codeSpan.innerHTML = this.formatCppSyntax(block.code);
+
+      el.appendChild(grip);
+      el.appendChild(codeSpan);
+
+      // Easy one-click remove button when block is inside workspace slot
+      if (origin === 'slot') {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'block-remove-btn';
+        removeBtn.title = 'Remove block back to tray';
+        removeBtn.setAttribute('aria-label', 'Remove block');
+        removeBtn.textContent = '✕';
+        removeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.moveBlock('slot', index, 'tray', 0);
+        });
+        el.appendChild(removeBtn);
+      }
+
+      // Native HTML5 Drag Events (Desktop)
+      el.addEventListener('dragstart', (e) => {
+        this.dragState = { origin, index };
+        el.classList.add('is-dragging');
+        this.sound.playPickup();
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', JSON.stringify(this.dragState));
+        }
+      });
+
+      el.addEventListener('dragend', () => {
+        el.classList.remove('is-dragging');
+        this.dragState = null;
+        this.workspaceEl.querySelectorAll('.drag-over').forEach((n) => n.classList.remove('drag-over'));
+        this.trayEl.classList.remove('drag-over');
+      });
+
+      // Touch / Pen Drag Support (Tablets & Touchscreens)
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') return;
+        if (e.target.closest('.block-remove-btn')) return;
+        this.sound.playPickup();
+        const rect = el.getBoundingClientRect();
+        this.touchDrag = {
+          origin,
+          index,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+          width: rect.width
+        };
+
+        this.ghostEl = el.cloneNode(true);
+        this.ghostEl.classList.add('drag-ghost');
+        this.ghostEl.style.width = `${rect.width}px`;
+        this.ghostEl.style.left = `${e.clientX - rect.width / 2}px`;
+        this.ghostEl.style.top = `${e.clientY - 24}px`;
+        document.body.appendChild(this.ghostEl);
+      });
+
+      // Click-to-Select & Swap / Place
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.block-remove-btn')) return;
+        e.stopPropagation();
+        if (!this.selectedSource) {
+          this.selectedSource = { origin, index };
+          this.sound.playPickup();
+          this.render();
+        } else if (this.selectedSource.origin === origin && this.selectedSource.index === index) {
+          this.selectedSource = null;
+          this.sound.playClick();
+          this.render();
+        } else {
+          this.moveBlock(this.selectedSource.origin, this.selectedSource.index, origin, index);
+        }
+      });
+
+      return el;
+    }
+
+    formatCppSyntax(raw) {
+      const escaped = raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      return escaped
+        .replace(/(&quot;[^&]*&quot;|"[^"]*")/g, '<span class="syn-str">$1</span>')
+        .replace(/(#include\s*&lt;iostream&gt;)/g, '<span class="syn-prep">$1</span>')
+        .replace(/\b(using|namespace|std|int|return|if|else|for|cout|endl)\b/g, '<span class="syn-kw">$1</span>')
+        .replace(/\b(\d+)\b/g, '<span class="syn-num">$1</span>');
+    }
+
+    bindGlobalPointerEvents() {
+      window.addEventListener('pointermove', (e) => {
+        if (!this.touchDrag || !this.ghostEl) return;
+        const dx = Math.abs(e.clientX - this.touchDrag.startX);
+        const dy = Math.abs(e.clientY - this.touchDrag.startY);
+        if (dx > 5 || dy > 5) this.touchDrag.moved = true;
+
+        this.ghostEl.style.left = `${e.clientX - this.touchDrag.width / 2}px`;
+        this.ghostEl.style.top = `${e.clientY - 24}px`;
+
+        this.workspaceEl.querySelectorAll('.code-slot').forEach((s) => s.classList.remove('drag-over'));
+        this.trayEl.classList.remove('drag-over');
+
+        this.ghostEl.style.display = 'none';
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        this.ghostEl.style.display = '';
+
+        if (target) {
+          const slot = target.closest('.code-slot');
+          if (slot) slot.classList.add('drag-over');
+          else if (target.closest('#blocks-tray')) this.trayEl.classList.add('drag-over');
+        }
+      });
+
+      const finishTouch = (e, cancelled) => {
+        if (!this.touchDrag) return;
+        const drag = this.touchDrag;
+        this.touchDrag = null;
+
+        if (this.ghostEl) {
+          this.ghostEl.style.display = 'none';
+        }
+        const target = cancelled ? null : document.elementFromPoint(e.clientX, e.clientY);
+        this.clearTouchGhost();
+
+        this.workspaceEl.querySelectorAll('.code-slot').forEach((s) => s.classList.remove('drag-over'));
+        this.trayEl.classList.remove('drag-over');
+
+        if (cancelled || !drag.moved) return;
+
+        if (target) {
+          const slot = target.closest('.code-slot');
+          if (slot) {
+            const toIdx = parseInt(slot.dataset.slotIndex, 10);
+            this.moveBlock(drag.origin, drag.index, 'slot', toIdx);
+            return;
+          }
+          if (target.closest('#blocks-tray')) {
+            this.moveBlock(drag.origin, drag.index, 'tray', 0);
+          }
+        }
+      };
+
+      window.addEventListener('pointerup', (e) => finishTouch(e, false));
+      window.addEventListener('pointercancel', (e) => finishTouch(e, true));
+
+      // Allow dropping blocks back into tray via HTML5 drag
+      this.trayEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        this.trayEl.classList.add('drag-over');
+      });
+
+      this.trayEl.addEventListener('dragleave', () => {
+        this.trayEl.classList.remove('drag-over');
+      });
+
+      this.trayEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        this.trayEl.classList.remove('drag-over');
+        let payload = this.dragState;
+        if (!payload && e.dataTransfer) {
+          try {
+            payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+          } catch (err) {}
+        }
+        if (payload && payload.origin === 'slot') {
+          this.moveBlock('slot', payload.index, 'tray', 0);
+        }
+      });
+
+      // Click empty tray to return selected slot block
+      this.trayEl.addEventListener('click', () => {
+        if (this.selectedSource && this.selectedSource.origin === 'slot') {
+          this.moveBlock('slot', this.selectedSource.index, 'tray', 0);
+        }
+      });
+    }
+
+    clearTouchGhost() {
+      if (this.ghostEl && this.ghostEl.parentNode) {
+        this.ghostEl.parentNode.removeChild(this.ghostEl);
+      }
+      this.ghostEl = null;
+    }
+
+    render() {
+      // Render Workspace Numbered Slots
+      this.workspaceEl.innerHTML = '';
+      this.slots.forEach((block, idx) => {
+        const slotEl = document.createElement('div');
+        slotEl.className = 'code-slot' + (block ? ' has-block' : ' is-empty');
+        if (idx === this.justPlacedSlotIndex) {
+          slotEl.classList.add('just-placed');
+        }
+        slotEl.dataset.slotIndex = String(idx);
+
+        const num = document.createElement('span');
+        num.className = 'slot-num';
+        num.textContent = String(idx + 1).padStart(2, '0');
+        slotEl.appendChild(num);
+
+        if (block) {
+          const blockEl = this.createBlockElement(block, 'slot', idx);
+          slotEl.appendChild(blockEl);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.className = 'slot-placeholder';
+          placeholder.textContent = this.selectedSource
+            ? 'Click or drop here to place block'
+            : 'Drop C++ code block here...';
+          slotEl.appendChild(placeholder);
+        }
+
+        // HTML5 Drag Target
+        slotEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          slotEl.classList.add('drag-over');
+        });
+
+        slotEl.addEventListener('dragleave', () => {
+          slotEl.classList.remove('drag-over');
+        });
+
+        slotEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          slotEl.classList.remove('drag-over');
+          let payload = this.dragState;
+          if (!payload && e.dataTransfer) {
+            try {
+              payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+            } catch (err) {}
+          }
+          if (payload) {
+            this.moveBlock(payload.origin, payload.index, 'slot', idx);
+          }
+        });
+
+        // Click empty slot when a block is selected
+        slotEl.addEventListener('click', () => {
+          if (!block && this.selectedSource) {
+            this.moveBlock(this.selectedSource.origin, this.selectedSource.index, 'slot', idx);
+          }
+        });
+
+        this.workspaceEl.appendChild(slotEl);
+      });
+
+      this.justPlacedSlotIndex = -1;
+
+      // Render Right-Side Shuffled Blocks Tray
+      this.trayEl.innerHTML = '';
+      if (this.trayBlocks.length === 0) {
+        const doneMsg = document.createElement('div');
+        doneMsg.className = 'tray-empty-msg';
+        doneMsg.innerHTML = '<span>✨ All blocks placed!</span><small>Rearrange, click ✕ to remove, or click CHECK ANSWER</small>';
+        this.trayEl.appendChild(doneMsg);
+      } else {
+        this.trayBlocks.forEach((block, idx) => {
+          const blockEl = this.createBlockElement(block, 'tray', idx);
+          this.trayEl.appendChild(blockEl);
+        });
+      }
+    }
+  }
+
+  global.DragDropController = DragDropController;
+})(window);

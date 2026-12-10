@@ -127,10 +127,10 @@
         if (!document.fullscreenElement) {
           const el = document.documentElement;
           if (el.requestFullscreen) {
-            el.requestFullscreen().catch(() => {});
+            el.requestFullscreen().catch(() => { });
           }
         } else if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
+          document.exitFullscreen().catch(() => { });
         }
       } catch (e) {
         // Ignore gracefully if fullscreen is blocked by environment

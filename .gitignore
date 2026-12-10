@@ -1,0 +1,14 @@
+# System & OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+
+# Local Vercel CLI folder (do not ignore vercel.json)
+.vercel/
+
+# Dependencies if added locally
+node_modules/

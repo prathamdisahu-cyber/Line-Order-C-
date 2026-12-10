@@ -757,3 +757,4 @@
   global.CppErrorSolver = CppErrorSolver;
   global.ERROR_SOLVER_CHALLENGES = DEBUGGING_CHALLENGES;
 })(window);
+

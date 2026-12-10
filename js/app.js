@@ -178,6 +178,12 @@
           const statusHtml = record
             ? '<span class="card-status status-done">✓ AVAILABLE • REPLAY</span>'
             : '<span class="card-status status-open">AVAILABLE</span>';
+          const mechBadge =
+            lvl.mechanic === 'debug'
+              ? '<span class="mech-pill mech-debug">🐞 FIND &amp; FIX</span>'
+              : lvl.mechanic === 'combined'
+                ? '<span class="mech-pill mech-combined">⚡ ARRANGE + FIX</span>'
+                : '<span class="mech-pill mech-arrange">🧩 ARRANGE</span>';
           const diffLabel = lvl.difficulty === 1 ? '● Easy' : lvl.difficulty === 2 ? '●● Medium' : '●●● Hard';
 
           card.innerHTML = `
@@ -187,6 +193,7 @@
             </div>
             <div class="card-title">${lvl.title}</div>
             <div class="card-topic">${lvl.topic}</div>
+            ${mechBadge}
             <div class="card-bottom">
               <span class="card-stars">${starsStr}</span>
               <span class="diff-dots">${diffLabel}</span>
@@ -318,12 +325,21 @@
 
       this.setupPuzzleBoard();
 
+      const shuffleBtn = document.getElementById('btn-shuffle');
+      if (shuffleBtn) {
+        shuffleBtn.style.display = ch.mechanic === 'debug' ? 'none' : 'inline-flex';
+      }
+
       const introMsg =
         this.activeMode === 'broken'
-          ? `Oh no! Someone scrambled the blocks inside the workspace. Drag blocks onto each other to swap and fix the C++ order!`
+          ? `Broken Mission! Swap the scrambled blocks into order AND click ✏️ Edit to fix the buggy C++ line!`
           : this.activeMode === 'time'
             ? `Speed Challenge! Finish within 60s for bonus points—and don't worry, you still have unlimited time to solve it!`
-            : `Let's solve "${ch.title}"! ${ch.question}`;
+            : ch.mechanic === 'debug'
+              ? `Find & Fix Challenge! Inspect the C++ program in the workspace, click a line (or ✏️ Edit) to fix the error, and check your answer!`
+              : ch.mechanic === 'combined'
+                ? `Combined Challenge! Drag the shuffled blocks into order AND click ✏️ Edit on any buggy line to fix its C++ syntax!`
+                : `Arrange Challenge! Drag the shuffled C++ blocks into the numbered slots in order.`;
 
       this.setTeacherSpeech(introMsg, true);
 
@@ -356,15 +372,22 @@
 
     setupPuzzleBoard() {
       const ch = this.activeChallenge;
+      const isDebugOnly = ch.mechanic === 'debug';
+      const isEditable = ch.mechanic === 'debug' || ch.mechanic === 'combined';
+
       if (this.activeMode === 'broken' && ch.initialBrokenOrder) {
         const brokenSlots = ch.initialBrokenOrder.map(
           (id) => ch.blocks.find((b) => b.id === id) || null
         );
-        this.dragDrop.setPuzzle([], brokenSlots);
+        this.dragDrop.setPuzzle([], brokenSlots, { allowEdit: true, allowRemoveToTray: true });
+      } else if (isDebugOnly) {
+        // Pre-populate the existing program containing intentional error(s)
+        const prefilled = ch.correctOrder.map((id) => ch.blocks.find((b) => b.id === id) || null);
+        this.dragDrop.setPuzzle([], prefilled, { allowEdit: true, allowRemoveToTray: false });
       } else {
         const shuffled = this.shuffleBlocks(ch.blocks, ch.correctOrder);
         const emptySlots = new Array(ch.blocks.length).fill(null);
-        this.dragDrop.setPuzzle(shuffled, emptySlots);
+        this.dragDrop.setPuzzle(shuffled, emptySlots, { allowEdit: isEditable, allowRemoveToTray: true });
       }
     }
 
@@ -511,25 +534,34 @@
       this.sound.playHint();
       this.scene3d.setTeacherMood('hint', 2.4);
 
-      let hintText = '';
-      if (this.hintsUsed < ch.hints.length) {
-        hintText = `Step ${this.hintsUsed + 1}: ${ch.hints[this.hintsUsed]}`;
-      } else {
-        // Unlimited live step-by-step guidance based on current workspace state
-        const placed = this.dragDrop.getPlacedBlocks();
-        let mismatchIdx = -1;
+      const placed = this.dragDrop.getPlacedBlocks();
+      let highlightIdx = -1;
+
+      if (ch.mechanic === 'debug' || ch.mechanic === 'combined') {
+        const buggyIdx = placed.findIndex((b) => b && b.fixedCode && b.code.trim() !== b.fixedCode.trim());
+        if (buggyIdx !== -1) highlightIdx = buggyIdx;
+      }
+      if (highlightIdx === -1) {
         for (let i = 0; i < ch.correctOrder.length; i++) {
           if (!placed[i] || placed[i].id !== ch.correctOrder[i]) {
-            mismatchIdx = i;
+            highlightIdx = i;
             break;
           }
         }
-        if (mismatchIdx !== -1) {
-          const targetBlock = ch.blocks.find((b) => b.id === ch.correctOrder[mismatchIdx]);
-          hintText = `Live Tip for Line ${mismatchIdx + 1}: Try placing "${targetBlock.code}" at position ${String(mismatchIdx + 1).padStart(2, '0')}!`;
-        } else {
-          hintText = 'Everything looks right! Click CHECK ANSWER to submit your program!';
-        }
+      }
+      if (highlightIdx !== -1) {
+        this.dragDrop.highlightHintSlot(highlightIdx);
+      }
+
+      let hintText = '';
+      if (this.hintsUsed < ch.hints.length) {
+        hintText = `Step ${this.hintsUsed + 1}: ${ch.hints[this.hintsUsed]}`;
+      } else if (highlightIdx !== -1) {
+        const expectedBlk = ch.blocks.find((b) => b.id === ch.correctOrder[highlightIdx]);
+        const targetText = expectedBlk ? (expectedBlk.fixedCode || expectedBlk.code) : '';
+        hintText = `Live Tip for Line ${highlightIdx + 1}: This line should be "${targetText}".`;
+      } else {
+        hintText = 'Everything looks right! Click CHECK ANSWER to submit your program!';
       }
 
       this.hintsUsed++;
@@ -558,10 +590,11 @@
       ch.correctOrder.forEach((id, idx) => {
         const blk = ch.blocks.find((b) => b.id === id);
         if (!blk) return;
+        const cleanCode = blk.fixedCode || blk.code;
         const li = document.createElement('li');
         li.innerHTML = `
           <span class="sol-idx">${String(idx + 1).padStart(2, '0')}</span>
-          <code class="sol-code">${'  '.repeat(blk.indent || 0)}${blk.code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>
+          <code class="sol-code">${'  '.repeat(blk.indent || 0)}${cleanCode.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>
         `;
         listEl.appendChild(li);
       });
@@ -572,8 +605,13 @@
     handleApplySolution() {
       const ch = this.activeChallenge;
       if (!ch) return;
-      const ordered = ch.correctOrder.map((id) => ch.blocks.find((b) => b.id === id));
-      this.dragDrop.setPuzzle([], ordered);
+      const ordered = ch.correctOrder.map((id) => {
+        const orig = ch.blocks.find((b) => b.id === id);
+        return Object.assign({}, orig, { code: orig.fixedCode || orig.code });
+      });
+      const isDebugOnly = ch.mechanic === 'debug';
+      const isEditable = ch.mechanic === 'debug' || ch.mechanic === 'combined';
+      this.dragDrop.setPuzzle([], ordered, { allowEdit: isEditable, allowRemoveToTray: !isDebugOnly });
       this.hintsUsed = Math.max(this.hintsUsed, 1);
       this.updateAttemptRewardUI();
       document.getElementById('modal-solution').classList.add('hidden');

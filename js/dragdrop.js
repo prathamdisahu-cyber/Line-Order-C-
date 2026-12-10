@@ -1,10 +1,12 @@
 /**
  * Line Order – C++ Coding Challenge
- * Unified Drag-and-Drop Engine:
+ * Unified Drag-and-Drop + Inline Code-Editing Engine:
  * - Native HTML5 Drag and Drop (Desktop mouse)
  * - Smooth Pointer/Touch Drag-and-Drop with floating ghost preview (Touchscreens & Tablets)
  * - Click-to-Select & Tap-to-Place / Swap support
- * - One-click Remove button on placed blocks + Shuffle tray + Duplicate block prevention
+ * - Inline line editor (✏️ Edit) for 'debug' and 'combined' challenges
+ * - Color-coded highlights: Red (error), Yellow (hint), Green (corrected/success)
+ * - Duplicate block prevention + One-click Remove + Shuffle tray
  */
 (function (global) {
   'use strict';
@@ -14,12 +16,16 @@
       this.workspaceEl = options.workspaceEl;
       this.trayEl = options.trayEl;
       this.sound = options.sound;
-      this.onUpdate = options.onUpdate || (() => { });
+      this.onUpdate = options.onUpdate || (() => {});
 
       this.slots = []; // Array of block objects or null
       this.trayBlocks = []; // Unplaced block objects
       this.selectedSource = null; // { origin: 'tray'|'slot', index: number }
       this.justPlacedSlotIndex = -1;
+
+      this.allowEdit = false;
+      this.allowRemoveToTray = true;
+      this.editingTarget = null; // { origin: 'slot'|'tray', index: number }
 
       this.dragState = null; // HTML5 drag payload
       this.touchDrag = null; // Touch/Pointer drag payload
@@ -32,12 +38,16 @@
      * Initialize puzzle state with duplicate prevention
      * @param {Array<Object>} shuffledTrayBlocks
      * @param {Array<Object|null>} initialSlots
+     * @param {Object} opts - { allowEdit, allowRemoveToTray }
      */
-    setPuzzle(shuffledTrayBlocks, initialSlots) {
-      this.trayBlocks = shuffledTrayBlocks.slice();
-      this.slots = initialSlots.slice();
+    setPuzzle(shuffledTrayBlocks, initialSlots, opts = {}) {
+      this.trayBlocks = shuffledTrayBlocks.map((b) => Object.assign({}, b));
+      this.slots = initialSlots.map((b) => (b ? Object.assign({}, b) : null));
       this.selectedSource = null;
+      this.editingTarget = null;
       this.justPlacedSlotIndex = -1;
+      this.allowEdit = !!opts.allowEdit;
+      this.allowRemoveToTray = opts.allowRemoveToTray !== undefined ? !!opts.allowRemoveToTray : true;
       this.clearTouchGhost();
       this.enforceNoDuplicates();
       this.render();
@@ -47,9 +57,6 @@
       return this.slots.slice();
     }
 
-    /**
-     * Guarantees no block ID can ever appear twice across slots and tray
-     */
     enforceNoDuplicates() {
       const seen = new Set();
       this.slots = this.slots.map((b) => {
@@ -65,10 +72,6 @@
       });
     }
 
-    /**
-     * Re-shuffles only the unplaced blocks remaining in the right-side tray
-     * @returns {boolean} true if shuffled, false if fewer than 2 blocks in tray
-     */
     shuffleTray() {
       if (this.trayBlocks.length < 2) return false;
       const before = this.trayBlocks.map((b) => b.id).join(',');
@@ -82,13 +85,14 @@
         if (this.trayBlocks.map((b) => b.id).join(',') !== before) break;
       }
       this.selectedSource = null;
+      this.editingTarget = null;
       this.render();
       return true;
     }
 
     clearErrorHighlights() {
       this.workspaceEl.querySelectorAll('.code-slot').forEach((el) => {
-        el.classList.remove('slot-error', 'slot-success');
+        el.classList.remove('slot-error', 'slot-hint', 'slot-success');
       });
     }
 
@@ -101,6 +105,15 @@
       }
     }
 
+    highlightHintSlot(index) {
+      this.clearErrorHighlights();
+      const slotEl = this.workspaceEl.querySelector(`.code-slot[data-slot-index="${index}"]`);
+      if (slotEl) {
+        slotEl.classList.add('slot-hint');
+        slotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
     highlightAllSuccess() {
       this.clearErrorHighlights();
       this.workspaceEl.querySelectorAll('.code-slot').forEach((el) => {
@@ -108,16 +121,32 @@
       });
     }
 
-    // Move, replace, swap, or remove blocks cleanly between tray and workspace slots
+    commitBlockEdit(origin, index, newCode) {
+      const targetArr = origin === 'slot' ? this.slots : this.trayBlocks;
+      const blk = targetArr[index];
+      if (blk) {
+        const trimmed = (newCode || '').trim();
+        if (trimmed.length > 0) {
+          blk.code = trimmed;
+          blk.wasEdited = true;
+        }
+      }
+      this.editingTarget = null;
+      this.sound.playDrop();
+      this.render();
+      this.onUpdate(this.slots);
+    }
+
     moveBlock(fromOrigin, fromIdx, toOrigin, toIdx) {
       if (fromOrigin === toOrigin && fromIdx === toIdx) return;
+      if (toOrigin === 'tray' && !this.allowRemoveToTray) return;
 
       this.justPlacedSlotIndex = -1;
+      this.editingTarget = null;
 
       if (fromOrigin === 'tray' && toOrigin === 'slot') {
         const incoming = this.trayBlocks[fromIdx];
         if (!incoming) return;
-        // Prevent duplicate placement if somehow already in slots
         const existingSlotIdx = this.slots.findIndex((b) => b && b.id === incoming.id);
         if (existingSlotIdx !== -1) {
           this.slots[existingSlotIdx] = null;
@@ -161,9 +190,14 @@
     }
 
     createBlockElement(block, origin, index) {
+      const isEditing =
+        this.editingTarget &&
+        this.editingTarget.origin === origin &&
+        this.editingTarget.index === index;
+
       const el = document.createElement('div');
-      el.className = 'code-block';
-      el.setAttribute('draggable', 'true');
+      el.className = 'code-block' + (block.wasEdited ? ' was-edited' : '');
+      el.setAttribute('draggable', isEditing ? 'false' : 'true');
       el.dataset.origin = origin;
       el.dataset.index = String(index);
       el.dataset.blockId = block.id;
@@ -179,16 +213,70 @@
       const grip = document.createElement('span');
       grip.className = 'block-grip';
       grip.textContent = '⋮⋮';
+      el.appendChild(grip);
+
+      if (isEditing) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'block-inline-input';
+        input.value = block.code;
+        input.spellcheck = false;
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'block-save-btn';
+        saveBtn.textContent = '✓ Save';
+
+        input.addEventListener('click', (e) => e.stopPropagation());
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            this.commitBlockEdit(origin, index, input.value);
+          } else if (e.key === 'Escape') {
+            this.editingTarget = null;
+            this.render();
+          }
+        });
+        saveBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.commitBlockEdit(origin, index, input.value);
+        });
+
+        el.appendChild(input);
+        el.appendChild(saveBtn);
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 15);
+        return el;
+      }
 
       const codeSpan = document.createElement('code');
       codeSpan.className = 'block-code';
       codeSpan.innerHTML = this.formatCppSyntax(block.code);
-
-      el.appendChild(grip);
       el.appendChild(codeSpan);
 
-      // Easy one-click remove button when block is inside workspace slot
-      if (origin === 'slot') {
+      // Action buttons inside block (Edit for debug/combined, Remove for tray-based slots)
+      const actions = document.createElement('div');
+      actions.className = 'block-actions';
+
+      if (this.allowEdit) {
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'block-edit-btn';
+        editBtn.title = 'Edit this C++ line';
+        editBtn.textContent = '✏️ Edit';
+        editBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.sound.playClick();
+          this.editingTarget = { origin, index };
+          this.selectedSource = null;
+          this.render();
+        });
+        actions.appendChild(editBtn);
+      }
+
+      if (origin === 'slot' && this.allowRemoveToTray) {
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'block-remove-btn';
@@ -199,11 +287,19 @@
           e.stopPropagation();
           this.moveBlock('slot', index, 'tray', 0);
         });
-        el.appendChild(removeBtn);
+        actions.appendChild(removeBtn);
+      }
+
+      if (actions.children.length > 0) {
+        el.appendChild(actions);
       }
 
       // Native HTML5 Drag Events (Desktop)
       el.addEventListener('dragstart', (e) => {
+        if (this.editingTarget) {
+          e.preventDefault();
+          return;
+        }
         this.dragState = { origin, index };
         el.classList.add('is-dragging');
         this.sound.playPickup();
@@ -222,8 +318,8 @@
 
       // Touch / Pen Drag Support (Tablets & Touchscreens)
       el.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse') return;
-        if (e.target.closest('.block-remove-btn')) return;
+        if (e.pointerType === 'mouse' || this.editingTarget) return;
+        if (e.target.closest('.block-remove-btn') || e.target.closest('.block-edit-btn')) return;
         this.sound.playPickup();
         const rect = el.getBoundingClientRect();
         this.touchDrag = {
@@ -243,10 +339,20 @@
         document.body.appendChild(this.ghostEl);
       });
 
-      // Click-to-Select & Swap / Place
+      // Click-to-Select & Swap / Place (or click to edit in pure debug mode if preferred)
       el.addEventListener('click', (e) => {
-        if (e.target.closest('.block-remove-btn')) return;
+        if (e.target.closest('.block-remove-btn') || e.target.closest('.block-edit-btn')) return;
         e.stopPropagation();
+
+        // In pure debug levels (no tray blocks), clicking a block directly opens inline edit!
+        if (this.allowEdit && !this.allowRemoveToTray && origin === 'slot') {
+          this.sound.playClick();
+          this.editingTarget = { origin, index };
+          this.selectedSource = null;
+          this.render();
+          return;
+        }
+
         if (!this.selectedSource) {
           this.selectedSource = { origin, index };
           this.sound.playPickup();
@@ -271,8 +377,8 @@
 
       return escaped
         .replace(/(&quot;[^&]*&quot;|"[^"]*")/g, '<span class="syn-str">$1</span>')
-        .replace(/(#include\s*&lt;iostream&gt;)/g, '<span class="syn-prep">$1</span>')
-        .replace(/\b(using|namespace|std|int|return|if|else|for|cout|endl)\b/g, '<span class="syn-kw">$1</span>')
+        .replace(/(#include\s*&lt;[a-zA-Z0-9_]+&gt;)/g, '<span class="syn-prep">$1</span>')
+        .replace(/\b(using|namespace|std|int|string|return|if|else|for|cout|endl)\b/g, '<span class="syn-kw">$1</span>')
         .replace(/\b(\d+)\b/g, '<span class="syn-num">$1</span>');
     }
 
@@ -332,8 +438,8 @@
       window.addEventListener('pointerup', (e) => finishTouch(e, false));
       window.addEventListener('pointercancel', (e) => finishTouch(e, true));
 
-      // Allow dropping blocks back into tray via HTML5 drag
       this.trayEl.addEventListener('dragover', (e) => {
+        if (!this.allowRemoveToTray) return;
         e.preventDefault();
         this.trayEl.classList.add('drag-over');
       });
@@ -343,22 +449,22 @@
       });
 
       this.trayEl.addEventListener('drop', (e) => {
+        if (!this.allowRemoveToTray) return;
         e.preventDefault();
         this.trayEl.classList.remove('drag-over');
         let payload = this.dragState;
         if (!payload && e.dataTransfer) {
           try {
             payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-          } catch (err) { }
+          } catch (err) {}
         }
         if (payload && payload.origin === 'slot') {
           this.moveBlock('slot', payload.index, 'tray', 0);
         }
       });
 
-      // Click empty tray to return selected slot block
       this.trayEl.addEventListener('click', () => {
-        if (this.selectedSource && this.selectedSource.origin === 'slot') {
+        if (this.allowRemoveToTray && this.selectedSource && this.selectedSource.origin === 'slot') {
           this.moveBlock('slot', this.selectedSource.index, 'tray', 0);
         }
       });
@@ -372,7 +478,6 @@
     }
 
     render() {
-      // Render Workspace Numbered Slots
       this.workspaceEl.innerHTML = '';
       this.slots.forEach((block, idx) => {
         const slotEl = document.createElement('div');
@@ -399,7 +504,6 @@
           slotEl.appendChild(placeholder);
         }
 
-        // HTML5 Drag Target
         slotEl.addEventListener('dragover', (e) => {
           e.preventDefault();
           slotEl.classList.add('drag-over');
@@ -416,14 +520,13 @@
           if (!payload && e.dataTransfer) {
             try {
               payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-            } catch (err) { }
+            } catch (err) {}
           }
           if (payload) {
             this.moveBlock(payload.origin, payload.index, 'slot', idx);
           }
         });
 
-        // Click empty slot when a block is selected
         slotEl.addEventListener('click', () => {
           if (!block && this.selectedSource) {
             this.moveBlock(this.selectedSource.origin, this.selectedSource.index, 'slot', idx);
@@ -435,12 +538,26 @@
 
       this.justPlacedSlotIndex = -1;
 
-      // Render Right-Side Shuffled Blocks Tray
+      // Render Right-Side Tray (or Debug Guidance when in pure Find & Fix level)
       this.trayEl.innerHTML = '';
-      if (this.trayBlocks.length === 0) {
+      if (!this.allowRemoveToTray && this.trayBlocks.length === 0) {
+        const debugGuide = document.createElement('div');
+        debugGuide.className = 'debug-tray-guide';
+        debugGuide.innerHTML = `
+          <div class="dbg-badge">🐞 FIND &amp; FIX MODE</div>
+          <h4>How to Solve This Level</h4>
+          <ul>
+            <li>1. Read the C++ program in <strong>BUILD YOUR CODE</strong>.</li>
+            <li>2. Click any line (or <strong>✏️ Edit</strong>) to fix the error.</li>
+            <li>3. Click <strong>RUN CODE</strong> or <strong>CHECK ANSWER</strong>!</li>
+          </ul>
+          <p class="dbg-tip">Need help? Click <strong>💡 HINT</strong> to highlight the buggy line in yellow, or open <strong>🩺 C++ ERROR SOLVER</strong>!</p>
+        `;
+        this.trayEl.appendChild(debugGuide);
+      } else if (this.trayBlocks.length === 0) {
         const doneMsg = document.createElement('div');
         doneMsg.className = 'tray-empty-msg';
-        doneMsg.innerHTML = '<span>✨ All blocks placed!</span><small>Rearrange, click ✕ to remove, or click CHECK ANSWER</small>';
+        doneMsg.innerHTML = '<span>✨ All blocks placed!</span><small>Rearrange, click ✏️ Edit if needed, or click CHECK ANSWER</small>';
         this.trayEl.appendChild(doneMsg);
       } else {
         this.trayBlocks.forEach((block, idx) => {

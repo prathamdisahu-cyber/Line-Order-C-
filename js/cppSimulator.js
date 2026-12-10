@@ -49,6 +49,33 @@
 
       const codes = placedBlocks.map((b) => b.code.trim());
       const ids = placedBlocks.map((b) => b.id);
+      const fullCodeText = placedBlocks.map((b) => '  '.repeat(b.indent || 0) + b.code).join('\n');
+
+      // 1b. If CppErrorSolver is loaded, run deep syntax/type/operator/loop/if diagnostics first
+      if (global.CppErrorSolver) {
+        const staticRes = global.CppErrorSolver.analyze(fullCodeText);
+        if (staticRes.hasErrors) {
+          const firstErr = staticRes.errors[0];
+          return {
+            isComplete: true,
+            isValidSyntax: false,
+            isCorrectChallenge: false,
+            outputLines: [],
+            simulatedOutput: '',
+            expectedOutput: challenge.expectedOutput,
+            errors: staticRes.errors.map((e) => ({
+              line: e.lineNumber,
+              message: `${e.errorName}: ${e.explanation}`
+            })),
+            errorDetails: firstErr,
+            firstErrorIndex: Math.max(0, firstErr.lineNumber - 1),
+            feedbackTitle: firstErr.errorName,
+            feedbackMessage: `${firstErr.explanation} Why: ${firstErr.whyOccurred}`,
+            fullCodeText,
+            simulatedNote: 'Simulated via JavaScript C++ Lab Engine (Educational Preview)'
+          };
+        }
+      }
 
       // 2. Structural C++ checks
       const includeIdx = codes.findIndex((c) => c.startsWith('#include'));
@@ -366,11 +393,23 @@
         recordError(codes.length - 1, 'Missing "return 0;" inside int main().');
       }
 
-      // 4. Compare against expected challenge sequence(s)
+      // 4. Compare against expected challenge sequence(s) AND verify any buggy lines were fixed
       const validOrders = challenge.validOrders || [challenge.correctOrder];
       const matchesOrder = validOrders.some(
         (seq) => seq.length === ids.length && seq.every((val, idx) => val === ids[idx])
       );
+
+      const normalize = (s) => (s || '').replace(/\s+/g, ' ').replace(/\s*([();{}<>=+\-*/%])\s*/g, '$1').trim();
+      const unfixedBlockIdx = placedBlocks.findIndex(
+        (b) => b.fixedCode && normalize(b.code) !== normalize(b.fixedCode)
+      );
+      if (unfixedBlockIdx !== -1) {
+        const target = placedBlocks[unfixedBlockIdx];
+        recordError(
+          unfixedBlockIdx,
+          `Line ${unfixedBlockIdx + 1} ("${target.code}") still needs fixing for this challenge.`
+        );
+      }
 
       const isValidSyntax = errors.length === 0;
       const simulatedOutput = outputLines.join('\n');

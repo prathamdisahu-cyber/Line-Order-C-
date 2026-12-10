@@ -32,6 +32,7 @@
         bossCompleted: false,
         bossBestScore: 0
       },
+      solvedDebugChallenges: [],
       badges: [],
       settings: {
         soundEnabled: true,
@@ -64,6 +65,7 @@
           totalScore: Number(parsed.totalScore) || 0,
           completedLevels: parsed.completedLevels && typeof parsed.completedLevels === 'object' ? parsed.completedLevels : {},
           specialModes: Object.assign({}, def.specialModes, parsed.specialModes || {}),
+          solvedDebugChallenges: Array.isArray(parsed.solvedDebugChallenges) ? parsed.solvedDebugChallenges : [],
           badges: Array.isArray(parsed.badges) ? parsed.badges : [],
           settings: Object.assign({}, def.settings, parsed.settings || {})
         };
@@ -177,6 +179,19 @@
 
     getCompletedCount() {
       return Object.keys(this.state.completedLevels).length;
+    }
+
+    recordDebugChallengeSolved(challengeId) {
+      if (!Array.isArray(this.state.solvedDebugChallenges)) {
+        this.state.solvedDebugChallenges = [];
+      }
+      if (!this.state.solvedDebugChallenges.includes(challengeId)) {
+        this.state.solvedDebugChallenges.push(challengeId);
+        this.state.totalScore += 50;
+        this.save();
+        return true;
+      }
+      return false;
     }
   }
 

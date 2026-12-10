@@ -20,6 +20,11 @@ An interactive **3D educational web game** built for **Classes 6–8** students 
   - **Speed Challenge** (60s speed bonus window with unlimited completion time)
   - **Broken Code Mission** (debug and repair scrambled code inside the workspace)
   - **Boss Level** (15-block multi-concept C++ challenge)
+- **Integrated C++ Error Solver:**
+  - Interactive debugging panel directly inside the game (`ERROR SOLVER` button in HUD, Home, and Gameplay)
+  - Detects 10 common C++ errors (missing semicolons, missing brackets, invalid variable names, undeclared variables, wrong data types, missing headers, `cout` errors, wrong operators, `if-else` syntax, and loop syntax)
+  - Color-coded line highlighting (**Red** = Error, **Yellow** = Hint, **Green** = Corrected)
+  - Three help options (**Show Hint**, **Explain Error**, **Show Solution**) + **15 Progressive Debugging Challenges** + future-mistake prevention tips
 - **Progress Dashboard & Persistence:** Saves completed levels, best scores, 3-star ratings, achievement badges, and audio/voice settings in `localStorage`.
 - **Web Audio + Optional English Voice Coach:** Procedural synth background music, interactive sound effects, volume sliders, voice mute toggle, and Fullscreen mode.
 
@@ -45,6 +50,7 @@ Line Order (C++)/
 │   ├── audio.js
 │   ├── cppSimulator.js
 │   ├── dragdrop.js
+│   ├── errorSolver.js
 │   ├── levels.js
 │   ├── scene3d.js
 │   └── storage.js
@@ -94,3 +100,4 @@ cd Line-Order-C-
 python -m http.server 8080
 ```
 Then open `http://localhost:8080/` in your browser.
+

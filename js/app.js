@@ -32,6 +32,12 @@
       this.timerInterval = null;
       this.timeLeft = 0;
 
+      // C++ Error Solver state
+      this.esMode = 'analyzer'; // 'analyzer' | 'challenges'
+      this.esChallengeId = 1;
+      this.esLastAnalysis = null;
+      this.esHighlightState = 'none'; // 'none' | 'error' | 'hint' | 'fixed'
+
       this.bindUI();
       this.syncAudioUI();
       this.syncFullscreenUI();
@@ -639,6 +645,300 @@
       document.getElementById('modal-learning').classList.remove('hidden');
     }
 
+    // ==================== C++ ERROR SOLVER (INTEGRATED) ====================
+    openErrorSolver(defaultTab) {
+      const modal = document.getElementById('modal-error-solver');
+      modal.classList.remove('hidden');
+
+      const tab = defaultTab || (this.currentScreen === 'play' ? 'analyzer' : 'challenges');
+      this.setErrorSolverTab(tab);
+
+      if (tab === 'analyzer') {
+        this.loadWorkspaceIntoErrorSolver();
+      }
+      this.renderErrorSolverChallengesBar();
+    }
+
+    setErrorSolverTab(tab) {
+      this.esMode = tab;
+      document.getElementById('es-tab-analyzer').classList.toggle('active', tab === 'analyzer');
+      document.getElementById('es-tab-challenges').classList.toggle('active', tab === 'challenges');
+      document.getElementById('es-challenges-bar').classList.toggle('hidden', tab !== 'challenges');
+
+      if (tab === 'challenges') {
+        this.loadDebugChallenge(this.esChallengeId);
+      } else {
+        this.loadWorkspaceIntoErrorSolver();
+      }
+    }
+
+    loadWorkspaceIntoErrorSolver() {
+      const editor = document.getElementById('es-code-editor');
+      const placed = this.dragDrop ? this.dragDrop.getPlacedBlocks().filter(Boolean) : [];
+      if (this.currentScreen === 'play' && placed.length > 0) {
+        editor.value = placed.map((b) => '  '.repeat(b.indent || 0) + b.code).join('\n');
+      } else if (!editor.value.trim()) {
+        editor.value =
+          '#include <iostream>\nusing namespace std;\nint main() {\n  cout << "Hello C++ Lab!" << endl\n  return 0;\n}';
+      }
+      this.resetErrorSolverFeedback();
+      this.analyzeErrorSolverCode(false);
+    }
+
+    renderErrorSolverChallengesBar() {
+      const solved = this.storage.state.solvedDebugChallenges || [];
+      document.getElementById('es-solved-count').textContent = String(solved.length);
+
+      const container = document.getElementById('es-challenge-pills');
+      container.innerHTML = '';
+
+      global.ERROR_SOLVER_CHALLENGES.forEach((ch) => {
+        const isSolved = solved.includes(ch.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'es-ch-btn' + (ch.id === this.esChallengeId ? ' active' : '') + (isSolved ? ' solved' : '');
+        btn.textContent = (isSolved ? '✓ ' : '') + `#${ch.id}`;
+        btn.title = `${ch.difficulty}: ${ch.title}`;
+        btn.addEventListener('click', () => {
+          this.sound.playClick();
+          this.loadDebugChallenge(ch.id);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    loadDebugChallenge(id) {
+      const ch = global.ERROR_SOLVER_CHALLENGES.find((c) => c.id === id) || global.ERROR_SOLVER_CHALLENGES[0];
+      this.esChallengeId = ch.id;
+      document.getElementById('es-ch-diff').textContent = ch.difficulty;
+      document.getElementById('es-ch-title').textContent = `Debug #${ch.id}: ${ch.title} (${ch.errorType})`;
+      document.getElementById('es-code-editor').value = ch.buggyCode;
+      this.renderErrorSolverChallengesBar();
+      this.resetErrorSolverFeedback();
+      this.analyzeErrorSolverCode(false);
+    }
+
+    resetErrorSolverFeedback() {
+      this.esHighlightState = 'none';
+      document.getElementById('es-hint-box').classList.add('hidden');
+      document.getElementById('es-solution-card').classList.add('hidden');
+      document.getElementById('es-avoid-card').classList.add('hidden');
+      document.getElementById('es-apply-row').classList.add('hidden');
+    }
+
+    renderErrorSolverLines(codeText, highlightLinesMap) {
+      const container = document.getElementById('es-highlighted-lines');
+      container.innerHTML = '';
+      const lines = (codeText || '').split(/\r?\n/);
+
+      lines.forEach((line, idx) => {
+        const lineNum = idx + 1;
+        const row = document.createElement('div');
+        row.className = 'es-line-row';
+        const tag = highlightLinesMap && highlightLinesMap[lineNum];
+        if (tag === 'error') row.classList.add('es-line-error');
+        else if (tag === 'hint') row.classList.add('es-line-hint');
+        else if (tag === 'fixed') row.classList.add('es-line-fixed');
+
+        const numEl = document.createElement('span');
+        numEl.className = 'es-line-num';
+        numEl.textContent = String(lineNum).padStart(2, '0');
+
+        const codeEl = document.createElement('code');
+        codeEl.textContent = line || ' ';
+
+        row.appendChild(numEl);
+        row.appendChild(codeEl);
+        container.appendChild(row);
+      });
+    }
+
+    analyzeErrorSolverCode(playAudio = true) {
+      const source = document.getElementById('es-code-editor').value;
+      const analysis = global.CppErrorSolver.analyze(source);
+      this.esLastAnalysis = analysis;
+
+      document.getElementById('es-hint-box').classList.add('hidden');
+
+      if (analysis.hasErrors) {
+        const firstErr = analysis.errors[0];
+        const map = {};
+        analysis.errors.forEach((e) => {
+          map[e.lineNumber] = 'error';
+        });
+        this.esHighlightState = 'error';
+        this.renderErrorSolverLines(source, map);
+
+        document.getElementById('es-avoid-card').classList.add('hidden');
+        document.getElementById('es-solution-card').classList.remove('hidden');
+        document.getElementById('es-err-name').textContent = firstErr.errorName;
+        document.getElementById('es-err-line-num').textContent = String(firstErr.lineNumber);
+        document.getElementById('es-err-line').textContent = firstErr.incorrectLine;
+        document.getElementById('es-err-correct').textContent = firstErr.correctExample;
+        document.getElementById('es-err-explain').textContent = firstErr.explanation;
+        document.getElementById('es-err-why').textContent = firstErr.whyOccurred;
+        document.getElementById('es-err-fix').textContent = firstErr.howToFix;
+        document.getElementById('es-explain-details').classList.remove('hidden');
+        document.getElementById('es-apply-row').classList.add('hidden');
+
+        if (playAudio) {
+          this.sound.playWrong();
+          this.scene3d.setTeacherMood('encourage', 2.0);
+        }
+      } else {
+        // Clean code! Highlight green & show future-mistake prevention card
+        const lines = source.split(/\r?\n/);
+        const map = {};
+        lines.forEach((_, idx) => { map[idx + 1] = 'fixed'; });
+        this.esHighlightState = 'fixed';
+        this.renderErrorSolverLines(source, map);
+
+        document.getElementById('es-solution-card').classList.add('hidden');
+        document.getElementById('es-avoid-card').classList.remove('hidden');
+
+        let avoidText = 'Great habit! Always keep headers at the top, match every brace { }, declare variables before use, and end statements with semicolons (;).';
+        const rewardEl = document.getElementById('es-debug-reward');
+
+        if (this.esMode === 'challenges') {
+          const ch = global.ERROR_SOLVER_CHALLENGES.find((c) => c.id === this.esChallengeId);
+          if (ch) {
+            avoidText = ch.avoidTip;
+            const newlySolved = this.storage.recordDebugChallengeSolved(ch.id);
+            this.renderErrorSolverChallengesBar();
+            this.updateHUD();
+            rewardEl.style.display = newlySolved ? 'inline-block' : 'none';
+          }
+        } else {
+          rewardEl.style.display = 'none';
+        }
+
+        document.getElementById('es-avoid-text').textContent = avoidText;
+
+        if (playAudio) {
+          this.sound.playSuccess();
+          this.scene3d.triggerCelebration();
+        }
+      }
+    }
+
+    showErrorSolverHint() {
+      const source = document.getElementById('es-code-editor').value;
+      const analysis = global.CppErrorSolver.analyze(source);
+      this.esLastAnalysis = analysis;
+
+      this.sound.playHint();
+      this.scene3d.setTeacherMood('hint', 2.0);
+
+      const hintBox = document.getElementById('es-hint-box');
+      const hintTextEl = document.getElementById('es-hint-text');
+
+      if (!analysis.hasErrors) {
+        hintBox.classList.remove('hidden');
+        hintTextEl.textContent = 'No bugs detected! Your C++ code already looks clean and valid.';
+        return;
+      }
+
+      const firstErr = analysis.errors[0];
+      let clue = firstErr.hint;
+      if (this.esMode === 'challenges') {
+        const ch = global.ERROR_SOLVER_CHALLENGES.find((c) => c.id === this.esChallengeId);
+        if (ch) clue = ch.hint;
+      }
+
+      // Highlight the target line in YELLOW
+      const map = {};
+      map[firstErr.lineNumber] = 'hint';
+      this.renderErrorSolverLines(source, map);
+
+      hintBox.classList.remove('hidden');
+      hintTextEl.textContent = `Line ${firstErr.lineNumber}: ${clue}`;
+    }
+
+    explainErrorSolverMistake() {
+      const source = document.getElementById('es-code-editor').value;
+      const analysis = global.CppErrorSolver.analyze(source);
+      this.esLastAnalysis = analysis;
+
+      if (!analysis.hasErrors) {
+        this.analyzeErrorSolverCode(true);
+        return;
+      }
+
+      this.sound.playClick();
+      const firstErr = analysis.errors[0];
+      const map = {};
+      map[firstErr.lineNumber] = 'error';
+      this.renderErrorSolverLines(source, map);
+
+      document.getElementById('es-solution-card').classList.remove('hidden');
+      document.getElementById('es-err-name').textContent = firstErr.errorName;
+      document.getElementById('es-err-line-num').textContent = String(firstErr.lineNumber);
+      document.getElementById('es-err-line').textContent = firstErr.incorrectLine;
+      document.getElementById('es-err-correct').textContent = firstErr.correctExample;
+      document.getElementById('es-err-explain').textContent = firstErr.explanation;
+      document.getElementById('es-err-why').textContent = firstErr.whyOccurred;
+      document.getElementById('es-err-fix').textContent = firstErr.howToFix;
+      document.getElementById('es-explain-details').classList.remove('hidden');
+      document.getElementById('es-apply-row').classList.add('hidden');
+
+      this.sound.speak(`${firstErr.errorName}. ${firstErr.explanation}`);
+    }
+
+    showErrorSolverSolution() {
+      const source = document.getElementById('es-code-editor').value;
+      const analysis = global.CppErrorSolver.analyze(source);
+      this.sound.playHint();
+
+      if (this.esMode === 'challenges') {
+        const ch = global.ERROR_SOLVER_CHALLENGES.find((c) => c.id === this.esChallengeId);
+        if (ch) {
+          const buggyLines = source.split(/\r?\n/);
+          const fixedLines = ch.fixedCode.split(/\r?\n/);
+          const changedMap = {};
+          fixedLines.forEach((ln, idx) => {
+            if (ln !== buggyLines[idx]) changedMap[idx + 1] = 'fixed';
+          });
+          this.renderErrorSolverLines(ch.fixedCode, changedMap);
+
+          document.getElementById('es-solution-card').classList.remove('hidden');
+          const firstErr = analysis.hasErrors ? analysis.errors[0] : null;
+          document.getElementById('es-err-name').textContent = firstErr ? firstErr.errorName : ch.errorType;
+          document.getElementById('es-err-line-num').textContent = firstErr ? String(firstErr.lineNumber) : '1';
+          document.getElementById('es-err-line').textContent = firstErr ? firstErr.incorrectLine : ch.buggyCode;
+          document.getElementById('es-err-correct').textContent = ch.fixedCode;
+          document.getElementById('es-err-explain').textContent = firstErr ? firstErr.explanation : ch.hint;
+          document.getElementById('es-err-why').textContent = firstErr ? firstErr.whyOccurred : 'C++ requires exact syntax and valid order.';
+          document.getElementById('es-err-fix').textContent = firstErr ? firstErr.howToFix : ch.avoidTip;
+          document.getElementById('es-apply-row').classList.remove('hidden');
+          return;
+        }
+      }
+
+      if (!analysis.hasErrors) {
+        this.analyzeErrorSolverCode(true);
+        return;
+      }
+
+      const firstErr = analysis.errors[0];
+      document.getElementById('es-solution-card').classList.remove('hidden');
+      document.getElementById('es-err-name').textContent = firstErr.errorName;
+      document.getElementById('es-err-line-num').textContent = String(firstErr.lineNumber);
+      document.getElementById('es-err-line').textContent = firstErr.incorrectLine;
+      document.getElementById('es-err-correct').textContent = firstErr.correctExample;
+      document.getElementById('es-err-explain').textContent = firstErr.explanation;
+      document.getElementById('es-err-why').textContent = firstErr.whyOccurred;
+      document.getElementById('es-err-fix').textContent = firstErr.howToFix;
+      document.getElementById('es-apply-row').classList.add('hidden');
+    }
+
+    applyErrorSolverFix() {
+      if (this.esMode !== 'challenges') return;
+      const ch = global.ERROR_SOLVER_CHALLENGES.find((c) => c.id === this.esChallengeId);
+      if (!ch) return;
+      document.getElementById('es-code-editor').value = ch.fixedCode;
+      this.analyzeErrorSolverCode(true);
+    }
+
     // ==================== PROGRESS DASHBOARD ====================
     renderProgressScreen() {
       const st = this.storage.state;
@@ -785,11 +1085,30 @@
       });
 
       // Special Mode Quick Strip on Home
-      document.querySelectorAll('.mode-pill').forEach((btn) => {
+      document.querySelectorAll('.mode-pill[data-special]').forEach((btn) => {
         btn.addEventListener('click', () => {
           this.sound.playClick();
           this.startSpecialMode(btn.dataset.special);
         });
+      });
+
+      // C++ Error Solver Triggers (HUD, Home, Gameplay)
+      onClick('btn-hud-error-solver', () => this.openErrorSolver());
+      onClick('btn-home-error-solver', () => this.openErrorSolver('challenges'));
+      onClick('btn-play-error-solver', () => this.openErrorSolver('analyzer'));
+      onClick('btn-close-error-solver', () => {
+        document.getElementById('modal-error-solver').classList.add('hidden');
+      });
+      onClick('es-tab-analyzer', () => this.setErrorSolverTab('analyzer'));
+      onClick('es-tab-challenges', () => this.setErrorSolverTab('challenges'));
+      onClick('es-btn-load-workspace', () => this.loadWorkspaceIntoErrorSolver());
+      onClick('es-btn-analyze', () => this.analyzeErrorSolverCode(true));
+      onClick('es-btn-hint', () => this.showErrorSolverHint());
+      onClick('es-btn-explain', () => this.explainErrorSolverMistake());
+      onClick('es-btn-solution', () => this.showErrorSolverSolution());
+      onClick('es-btn-apply-fix', () => this.applyErrorSolverFix());
+      document.getElementById('es-code-editor').addEventListener('input', (e) => {
+        this.renderErrorSolverLines(e.target.value, null);
       });
 
       // Level Category Tabs

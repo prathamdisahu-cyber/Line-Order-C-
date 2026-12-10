@@ -30,6 +30,10 @@
         <span class="stat-icon">⭐</span>
         <span id="hud-stars">0</span><small>/45</small>
       </div>
+      <button class="hud-btn hud-btn-solver" id="btn-hud-error-solver" title="Open C++ Error Solver">
+        <span>🩺</span>
+        <span class="hud-btn-label">ERROR SOLVER</span>
+      </button>
       <button class="hud-btn" id="btn-hud-voice" title="Toggle Voice Coach">
         <span id="hud-voice-icon">🗣️</span>
         <span class="hud-btn-label" id="hud-voice-label">VOICE ON</span>
@@ -94,6 +98,9 @@
             </button>
             <button class="mode-pill mode-boss" data-special="boss">
               <span>👑</span> BOSS LEVEL
+            </button>
+            <button class="mode-pill mode-solver" id="btn-home-error-solver">
+              <span>🩺</span> C++ ERROR SOLVER
             </button>
           </div>
         </div>
@@ -226,6 +233,9 @@
         </button>
         <button id="btn-solution" class="game-btn btn-violet">
           <span>👁️</span> SHOW SOLUTION
+        </button>
+        <button id="btn-play-error-solver" class="game-btn btn-solver">
+          <span>🩺</span> C++ ERROR SOLVER
         </button>
         <button id="btn-reset" class="game-btn btn-danger-outline">
           <span>↺</span> RESET
@@ -457,10 +467,124 @@
     </div>
   </div>
 
+  <!-- ==================== C++ ERROR SOLVER PANEL (INTEGRATED) ==================== -->
+  <div id="modal-error-solver" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel error-solver-modal">
+      <div class="modal-top">
+        <div class="es-title-group">
+          <span class="es-badge">INTERACTIVE DEBUGGER</span>
+          <h3>🩺 C++ ERROR SOLVER</h3>
+        </div>
+        <button class="close-x" id="btn-close-error-solver">✕</button>
+      </div>
+
+      <!-- Mode Switcher: Analyze Workspace/Custom Code OR 15 Debugging Challenges -->
+      <div class="es-mode-tabs">
+        <button class="cat-tab active" id="es-tab-analyzer">🔍 ANALYZE MY CODE</button>
+        <button class="cat-tab" id="es-tab-challenges">🐞 15 DEBUGGING CHALLENGES (<span id="es-solved-count">0</span>/15)</button>
+      </div>
+
+      <!-- 15 Debugging Challenges Selector Strip -->
+      <div id="es-challenges-bar" class="es-challenges-bar hidden">
+        <div class="es-challenge-info">
+          <span class="es-diff-pill" id="es-ch-diff">Beginner</span>
+          <strong id="es-ch-title">Challenge 1: The Missing Semicolon</strong>
+        </div>
+        <div id="es-challenge-pills" class="es-challenge-pills"></div>
+      </div>
+
+      <!-- Interactive Code Editor + Color-Coded Line Highlight Viewer -->
+      <div class="es-workspace-grid">
+        <div class="es-editor-pane">
+          <div class="es-pane-head">
+            <span>📝 C++ CODE EDITOR (Edit or Fix Code Below)</span>
+            <button class="game-btn btn-glass btn-xs" id="es-btn-load-workspace" title="Load blocks currently in BUILD YOUR CODE">
+              📥 LOAD WORKSPACE
+            </button>
+          </div>
+          <textarea id="es-code-editor" class="es-code-editor" spellcheck="false" rows="9"
+            placeholder="Write or paste C++ code here, or pick one of the 15 Debugging Challenges..."></textarea>
+
+          <div class="es-primary-actions">
+            <button id="es-btn-analyze" class="game-btn btn-primary btn-sm">
+              <span>🔍</span> CHECK FOR ERRORS
+            </button>
+            <button id="es-btn-hint" class="game-btn btn-amber btn-sm">
+              <span>💡</span> SHOW HINT
+            </button>
+            <button id="es-btn-explain" class="game-btn btn-cyan btn-sm">
+              <span>📘</span> EXPLAIN ERROR
+            </button>
+            <button id="es-btn-solution" class="game-btn btn-success btn-sm">
+              <span>✅</span> SHOW SOLUTION
+            </button>
+          </div>
+        </div>
+
+        <!-- Color-Highlighted Line Preview (Red = Error, Yellow = Hint, Green = Corrected) -->
+        <div class="es-preview-pane">
+          <div class="es-pane-head">
+            <span>🎯 LIVE LINE HIGHLIGHTER</span>
+            <div class="es-legend">
+              <span class="leg-item leg-red">Red: Error</span>
+              <span class="leg-item leg-yellow">Yellow: Hint</span>
+              <span class="leg-item leg-green">Green: Fixed</span>
+            </div>
+          </div>
+          <div id="es-highlighted-lines" class="es-highlighted-lines"></div>
+        </div>
+      </div>
+
+      <!-- Yellow Hint Banner -->
+      <div id="es-hint-box" class="es-banner es-banner-yellow hidden">
+        <strong>💡 HINT:</strong> <span id="es-hint-text"></span>
+      </div>
+
+      <!-- Red Error Solution Card (6 Detailed Fields) -->
+      <div id="es-solution-card" class="es-solution-card hidden">
+        <div class="es-err-header">
+          <span class="es-err-badge">❌ ERROR DETECTED</span>
+          <h4 id="es-err-name">Missing Semicolon</h4>
+        </div>
+        <div class="es-detail-grid">
+          <div class="es-detail-box es-box-red">
+            <span class="es-lbl">Incorrect Code Line (Line <span id="es-err-line-num">1</span>)</span>
+            <code id="es-err-line" class="es-code-snippet"></code>
+          </div>
+          <div class="es-detail-box es-box-green">
+            <span class="es-lbl">Correct Code Example</span>
+            <pre id="es-err-correct" class="es-code-snippet"></pre>
+          </div>
+        </div>
+        <div id="es-explain-details" class="es-explain-details">
+          <p><strong>📖 Error Explanation:</strong> <span id="es-err-explain"></span></p>
+          <p><strong>❓ Why the Error Occurred:</strong> <span id="es-err-why"></span></p>
+          <p><strong>🛠️ How to Fix It:</strong> <span id="es-err-fix"></span></p>
+        </div>
+        <div id="es-apply-row" class="es-apply-row hidden">
+          <button id="es-btn-apply-fix" class="game-btn btn-success btn-sm">
+            ✨ APPLY CORRECTED CODE
+          </button>
+        </div>
+      </div>
+
+      <!-- Green Success + Future Mistake Prevention Learning Feature -->
+      <div id="es-avoid-card" class="es-avoid-card hidden">
+        <div class="es-success-head">
+          <span>✅ CLEAN C++ CODE — NO ERRORS DETECTED!</span>
+          <span class="es-reward-pill" id="es-debug-reward" style="display:none;">+50 Debug Bonus!</span>
+        </div>
+        <p class="es-avoid-title">🌟 How to Avoid This Mistake in Future Programs:</p>
+        <p id="es-avoid-text" class="es-avoid-text"></p>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts: Local Three.js + Modular Game Architecture -->
   <script src="vendor/three.min.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/cppSimulator.js"></script>
+  <script src="js/errorSolver.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/scene3d.js"></script>

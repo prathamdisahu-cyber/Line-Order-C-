@@ -74,6 +74,9 @@
 
     showScreen(name) {
       this.currentScreen = name;
+      if (document.body) {
+        document.body.classList.toggle('is-home', name === 'home');
+      }
       if (name !== 'play') {
         this.stopTimer();
         this.scene3d.setModeAccent('normal');
@@ -100,8 +103,10 @@
       const soundOn = s.soundEnabled;
 
       document.getElementById('hud-sound-icon').textContent = soundOn ? '🔊' : '🔇';
-      document.getElementById('home-sound-icon').textContent = soundOn ? '🔊' : '🔇';
-      document.getElementById('home-sound-text').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF';
+      const homeIcon = document.getElementById('home-sound-icon');
+      if (homeIcon) homeIcon.textContent = soundOn ? '🔊' : '🔇';
+      const homeText = document.getElementById('home-sound-text');
+      if (homeText) homeText.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF';
 
       document.getElementById('hud-voice-icon').textContent = (soundOn && s.voiceEnabled) ? '🗣️' : '🤫';
       document.getElementById('hud-voice-label').textContent = (soundOn && s.voiceEnabled) ? 'VOICE ON' : 'VOICE OFF';
@@ -1046,6 +1051,8 @@
         this.sound.stopSpeaking();
         this.showScreen('home');
       });
+      onClick('hud-progress-trigger', () => this.showScreen('progress'));
+      onClick('hud-stars-trigger', () => this.showScreen('progress'));
 
       onClick('btn-fullscreen', () => this.toggleFullscreen());
       document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());

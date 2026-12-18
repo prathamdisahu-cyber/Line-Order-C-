@@ -973,7 +973,7 @@
 
     animate(nowMs) {
       this.animFrameId = requestAnimationFrame((ms) => this.animate(ms));
-      if (!this.webGLReady || this.isPaused) return;
+      if (!this.webGLReady || this.isPaused || this.currentScreen === 'home') return;
       if (this._lastRenderMs && nowMs - this._lastRenderMs < 32) return;
       this._lastRenderMs = nowMs || 0;
 

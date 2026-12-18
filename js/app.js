@@ -1038,6 +1038,11 @@
       onClick('btn-progress-back', () => this.showScreen('home'));
       onClick('btn-howto-start', () => this.showScreen('levels'));
 
+      onClick('btn-play-home', () => {
+        this.sound.stopSpeaking();
+        this.showScreen('home');
+      });
+
       onClick('btn-play-back', () => {
         this.sound.stopSpeaking();
         this.showScreen('levels');

@@ -4,7 +4,7 @@ An interactive **3D educational web game** built for **Classes 6–8** students 
 
 ## Live Links
 - **GitHub Repository:** https://github.com/prathamdisahu-cyber/Line-Order-C-
-- **Live Website (Vercel):** *Deployment pending Vercel authorization — see deployment section below*
+- **Live Website (Vercel):** https://line-order-c.vercel.app
 
 ## Features
 - **3D Futuristic Coding Laboratory (Three.js):** Dual-monitor workstation with live scrolling C++ displays, stylized animated 3D Student & Teacher (Coach Byte) characters, floating C++ symbols, ambient code particles, and 3D celebration confetti.

@@ -55,10 +55,9 @@
           powerPreference: 'high-performance',
           alpha: false
         });
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.enabled = false;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.12;
         this.renderer.outputEncoding = THREE.sRGBEncoding;
@@ -87,19 +86,9 @@
       const hemi = new THREE.HemisphereLight(0x7be0ff, 0x101733, 0.85);
       this.scene.add(hemi);
 
-      // Soft warm-white key light casting clean shadows
+      // Soft warm-white key light
       const keyLight = new THREE.DirectionalLight(0xeef6ff, 1.25);
       keyLight.position.set(4.5, 7.5, 5.5);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.width = 1024;
-      keyLight.shadow.mapSize.height = 1024;
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 22;
-      keyLight.shadow.camera.left = -7;
-      keyLight.shadow.camera.right = 7;
-      keyLight.shadow.camera.top = 6;
-      keyLight.shadow.camera.bottom = -4;
-      keyLight.shadow.bias = -0.0005;
       this.scene.add(keyLight);
 
       // Cyan monitor glow near student workstation
@@ -825,7 +814,7 @@
     }
 
     buildAmbientParticles() {
-      const count = 160;
+      const count = 72;
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
       const palette = [
@@ -1008,12 +997,14 @@
       this.currentLookAt.lerp(this.cameraTargetLook, 0.065);
       this.camera.lookAt(this.currentLookAt);
 
-      // Update monitor code scroll periodically
-      this.monitorUpdateTimer += dt;
-      if (this.monitorUpdateTimer > 0.55) {
-        this.monitorUpdateTimer = 0;
-        this.monitorScrollOffset = (this.monitorScrollOffset + 1) % 11;
-        this.updateMonitorTexture();
+      // Update monitor code scroll periodically (skip off-screen menus)
+      if (this.currentScreen === 'play' || this.currentScreen === 'home') {
+        this.monitorUpdateTimer += dt;
+        if (this.monitorUpdateTimer > 0.9) {
+          this.monitorUpdateTimer = 0;
+          this.monitorScrollOffset = (this.monitorScrollOffset + 1) % 11;
+          this.updateMonitorTexture();
+        }
       }
 
       // Natural blinking for both characters
@@ -1094,15 +1085,10 @@
         });
       }
 
-      // Ambient drifting particles
+      // Lightweight ambient drifting via transform rotation (avoids per-frame buffer uploads)
       if (this.ambientPoints) {
-        const pos = this.ambientPoints.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          let y = pos.getY(i) + dt * 0.22;
-          if (y > 5.4) y = 0.2;
-          pos.setY(i, y);
-        }
-        pos.needsUpdate = true;
+        this.ambientPoints.rotation.y += dt * 0.04;
+        this.ambientPoints.position.y = Math.sin(t * 0.5) * 0.08;
       }
 
       // Confetti burst update

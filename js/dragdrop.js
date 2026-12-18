@@ -16,7 +16,7 @@
       this.workspaceEl = options.workspaceEl;
       this.trayEl = options.trayEl;
       this.sound = options.sound;
-      this.onUpdate = options.onUpdate || (() => {});
+      this.onUpdate = options.onUpdate || (() => { });
 
       this.slots = []; // Array of block objects or null
       this.trayBlocks = []; // Unplaced block objects
@@ -456,7 +456,7 @@
         if (!payload && e.dataTransfer) {
           try {
             payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-          } catch (err) {}
+          } catch (err) { }
         }
         if (payload && payload.origin === 'slot') {
           this.moveBlock('slot', payload.index, 'tray', 0);
@@ -520,7 +520,7 @@
           if (!payload && e.dataTransfer) {
             try {
               payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-            } catch (err) {}
+            } catch (err) { }
           }
           if (payload) {
             this.moveBlock(payload.origin, payload.index, 'slot', idx);

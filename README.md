@@ -1,6 +1,6 @@
 # LINE ORDER – C++ CODING CHALLENGE
 
-An interactive **3D educational web game** built for **Classes 6–8** students to learn C++ fundamentals through drag-and-drop coding puzzles inside a futuristic 3D coding laboratory.
+An interactive **3D educational web game** built for **Classes 6–8** students to learn C++ fundamentals by **arranging shuffled code blocks** AND **finding & fixing intentional C++ bugs** inside a futuristic 3D coding laboratory.
 
 ## Live Links
 - **GitHub Repository:** https://github.com/prathamdisahu-cyber/Line-Order-C-
@@ -9,7 +9,11 @@ An interactive **3D educational web game** built for **Classes 6–8** students 
 ## Features
 - **3D Futuristic Coding Laboratory (Three.js):** Dual-monitor workstation with live scrolling C++ displays, stylized animated 3D Student & Teacher (Coach Byte) characters, floating C++ symbols, ambient code particles, and 3D celebration confetti.
 - **All 15 Levels Unlocked Immediately:** Jump into any level in any order with unlimited attempts, unlimited replays, and zero lock prerequisites.
-- **Smooth Drag-and-Drop + Touch Support:** Drag blocks from the shuffled tray into numbered workspace slots, swap positions, click `✕` to remove, or tap/click to place on desktop and touchscreen devices.
+- **Two Unified Gameplay Mechanics in One Single Game:**
+  - **Arrange the Code (`arrange`):** Drag and drop randomly shuffled C++ code blocks into the correct top-to-bottom sequence.
+  - **Find & Fix the Error (`debug`):** Inspect an existing C++ program, click any line (or `✏️ Edit`) to fix intentional errors, and test the output.
+  - **Combined Challenge (`combined`):** Both drag blocks into order AND debug broken lines within the same puzzle.
+- **Smooth Drag-and-Drop, Touch & Inline Line Editing:** Drag blocks between tray and numbered workspace slots, swap positions, click `✕` to remove, tap/click to place, or edit lines inline on desktop and touchscreens.
 - **JavaScript-Based C++ Validation & Output Simulator:** Transparent *JS-Simulated C++ Lab Engine* that checks `#include <iostream>`, `using namespace std;`, `int main()`, brace matching, variable declaration order, `if-else`, `for` loops, `cout`, and `return 0;` placement with realistic terminal output preview.
 - **Unlimited Learning Helpers:**
   - Step-by-step progressive hints + live slot-by-slot tips
@@ -61,32 +65,32 @@ Line Order (C++)/
 ## All 15 C++ Levels
 
 ### Beginner (Levels 1–5)
-1. **Hello World** — Your First C++ Program
-2. **Understanding Header Files** — Header Files & Namespaces
-3. **Main Function** — The `int main()` Entry Point
-4. **Using `cout`** — Printing Multiple Lines with `cout`
-5. **Return Statement** — Ending a Program with `return 0;`
+1. **Hello World** *(`Arrange`)* — Your First C++ Program
+2. **Understanding Header Files** *(`Find & Fix`)* — Header Files & Namespaces
+3. **Main Function** *(`Arrange`)* — The `int main()` Entry Point
+4. **Using `cout`** *(`Find & Fix`)* — Printing Multiple Lines with `cout`
+5. **Return Statement** *(`Combined`)* — Ending a Program with `return 0;`
 
 ### Intermediate (Levels 6–10)
-6. **Declaring Variables** — Variables & Data Types (`int`)
-7. **Addition of Two Numbers** — Arithmetic Addition (`+`)
-8. **Subtraction Program** — Arithmetic Subtraction (`-`)
-9. **Multiplication Program** — Arithmetic Multiplication (`*`)
-10. **Division Program** — Integer Division (`/`)
+6. **Declaring Variables** *(`Find & Fix`)* — Variables & Data Types (`int`)
+7. **Addition of Two Numbers** *(`Arrange`)* — Arithmetic Addition (`+`)
+8. **Subtraction Program** *(`Find & Fix`)* — Arithmetic Subtraction (`-`)
+9. **Multiplication Program** *(`Combined`)* — Arithmetic Multiplication (`*`)
+10. **Division Program** *(`Arrange`)* — Integer Division (`/`)
 
 ### Advanced (Levels 11–15)
-11. **If-Else Statement** — Conditional Decisions (`if` / `else`)
-12. **Even and Odd Numbers** — Modulo Operator (`%`) & Conditionals
-13. **For Loop** — Repeating Actions with `for` Loops
-14. **Multiplication Table** — Loops + Multiplication
-15. **Complete C++ Program Challenge** — Variables + Loop + Conditional Mastery
+11. **If-Else Statement** *(`Find & Fix`)* — Conditional Decisions (`if` / `else`)
+12. **Even and Odd Numbers** *(`Combined`)* — Modulo Operator (`%`) & Conditionals
+13. **For Loop** *(`Find & Fix`)* — Repeating Actions with `for` Loops
+14. **Multiplication Table** *(`Arrange`)* — Loops + Multiplication
+15. **Complete C++ Program Challenge** *(`Combined`)* — Variables + Loop + Conditional Mastery
 
 ## How to Play
-1. Read the programming question and Expected Output preview.
-2. Inspect the randomly shuffled C++ code blocks on the right panel.
-3. Drag each block into the numbered slots in **BUILD YOUR CODE**.
-4. Arrange, swap, or remove blocks until the program flows top-to-bottom.
-5. Click **RUN CODE** to preview output or **CHECK ANSWER** to submit.
+1. Read the programming question, mechanic badge (`Arrange`, `Find & Fix`, or `Combined`), and Expected Output preview.
+2. For **Arrange** / **Combined** levels, drag shuffled C++ blocks from the tray into **BUILD YOUR CODE** (or tap/click to place and swap).
+3. For **Find & Fix** / **Combined** levels, click any line (or `✏️ Edit`) inside **BUILD YOUR CODE** to correct syntax or logic errors and save.
+4. Click **RUN CODE** to preview output or **CHECK ANSWER** to submit.
+5. Use **💡 HINT**, **SHOW SOLUTION**, or **🩺 ERROR SOLVER** anytime with unlimited retries.
 6. Read the simple English **Learning Card** & line-by-line code breakdown.
 7. Earn stars, collect badges, and replay any level anytime.
 

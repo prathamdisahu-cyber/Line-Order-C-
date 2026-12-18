@@ -1238,11 +1238,11 @@ body {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: linear-gradient(135deg, #4b8af4, #3b76e2);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 11px;
-  padding: 9px 11px;
+  padding: 10px 13px;
   cursor: grab;
   touch-action: none;
   color: #f8faff;
@@ -1274,18 +1274,6 @@ body {
   background: linear-gradient(135deg, #eab308, #d97706);
 }
 
-.block-cat-tag {
-  font-family: var(--font-ui);
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(30, 41, 59, 0.24);
-  color: #f8faff;
-  flex-shrink: 0;
-}
-
 .code-block:hover {
   filter: brightness(1.06);
   transform: translateY(-1px);
@@ -1313,7 +1301,7 @@ body {
 
 .block-code {
   font-family: var(--font-mono);
-  font-size: 0.83rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: #f8faff;
   white-space: pre-wrap;

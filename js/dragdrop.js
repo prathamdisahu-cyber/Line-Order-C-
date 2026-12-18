@@ -275,11 +275,6 @@
         return el;
       }
 
-      const catPill = document.createElement('span');
-      catPill.className = 'block-cat-tag';
-      catPill.textContent = category.tag;
-      el.appendChild(catPill);
-
       const codeSpan = document.createElement('code');
       codeSpan.className = 'block-code';
       codeSpan.innerHTML = this.formatCppSyntax(block.code);

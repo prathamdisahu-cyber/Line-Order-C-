@@ -267,12 +267,10 @@
         roughness: 0.25,
         metalness: 0.8
       });
-      const glassMat = new THREE.MeshPhysicalMaterial({
+      const glassMat = new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
         transparent: true,
-        opacity: 0.22,
-        roughness: 0.1,
-        metalness: 0.1
+        opacity: 0.2
       });
 
       pillarPositions.forEach(([x, z], idx) => {
@@ -973,9 +971,11 @@
       if (this.renderer) this.renderer.dispose();
     }
 
-    animate() {
-      this.animFrameId = requestAnimationFrame(() => this.animate());
+    animate(nowMs) {
+      this.animFrameId = requestAnimationFrame((ms) => this.animate(ms));
       if (!this.webGLReady || this.isPaused) return;
+      if (this._lastRenderMs && nowMs - this._lastRenderMs < 32) return;
+      this._lastRenderMs = nowMs || 0;
 
       const dt = Math.min(this.clock.getDelta(), 0.05);
       const t = this.clock.elapsedTime;

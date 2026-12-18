@@ -12,7 +12,8 @@
   <!-- Fullscreen 3D Coding Laboratory Canvas -->
   <canvas id="bg-canvas" aria-label="3D C++ Coding Laboratory"></canvas>
 
-  <!-- Subtle coding grid + radial vignette overlay for crisp contrast -->
+  <!-- Lightweight coding-themed backdrop glow + grid -->
+  <div class="bg-aurora" aria-hidden="true"></div>
   <div class="bg-code-grid" aria-hidden="true"></div>
   <div class="vignette-overlay" aria-hidden="true"></div>
 
@@ -55,73 +56,101 @@
     <section id="screen-home" class="screen active">
       <div class="home-shell">
         <div class="home-top-grid">
-          <!-- LEFT: Hero Title, Subtitle, Primary Actions & Two Challenge Pillars -->
+          <!-- LEFT: Stylish Logo/Title, Tagline, Big PLAY NOW, Smaller LEVELS/HOW TO PLAY, Two Challenges -->
           <div class="home-hero glass-panel">
-            <div class="hero-badge">CLASSES 6–8 • C++ CODING CHALLENGE • ALL 15 LEVELS UNLOCKED</div>
-            <h1 class="game-title" data-text="LINE ORDER">LINE ORDER</h1>
-            <p class="game-subtitle">Think. Arrange. Debug. Code.</p>
+            <div class="hero-badge">CLASSES 6–8 • C++ CODING CHALLENGE • 15 LEVELS UNLOCKED</div>
+
+            <!-- Stylish LINE ORDER Logo & Title -->
+            <div class="brand-hero-lockup">
+              <div class="logo-emblem" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+                  <rect x="4" y="6" width="28" height="10" rx="5" fill="url(#lg1)" />
+                  <rect x="12" y="19" width="32" height="10" rx="5" fill="url(#lg2)" />
+                  <rect x="8" y="32" width="26" height="10" rx="5" fill="url(#lg3)" />
+                  <defs>
+                    <linearGradient id="lg1" x1="4" y1="6" x2="32" y2="16" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#A855F7" />
+                      <stop offset="1" stop-color="#3B82F6" />
+                    </linearGradient>
+                    <linearGradient id="lg2" x1="12" y1="19" x2="44" y2="29" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#22D3EE" />
+                      <stop offset="1" stop-color="#3B82F6" />
+                    </linearGradient>
+                    <linearGradient id="lg3" x1="8" y1="32" x2="34" y2="42" gradientUnits="userSpaceOnUse">
+                      <stop stop-color="#FB923C" />
+                      <stop offset="1" stop-color="#F59E0B" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div>
+                <h1 class="game-title" data-text="LINE ORDER">LINE ORDER</h1>
+                <p class="game-subtitle">Think. Arrange. Debug. Code.</p>
+              </div>
+            </div>
+
             <p class="hero-tagline">
-              Master C++ step by step in an interactive coding lab—with unlimited hints, zero lockouts,
-              and realistic terminal output.
+              Build real C++ programs with colourful Scratch-style code blocks! Arrange shuffled lines,
+              fix tricky bugs, and watch your output run in real time—with unlimited hints and retries.
             </p>
 
-            <!-- Primary Action Buttons -->
-            <div class="hero-primary-row">
-              <button id="btn-play-game" class="game-btn btn-primary btn-hero-play">
-                <span class="btn-icon">▶</span>
+            <!-- Large Prominent PLAY NOW + Smaller HOW TO PLAY & LEVELS -->
+            <div class="hero-cta-group">
+              <button id="btn-play-game" class="game-btn btn-play-hero">
+                <span class="play-pulse-icon">▶</span>
                 <span>PLAY NOW</span>
               </button>
-              <button id="btn-levels" class="game-btn btn-glass btn-hero-levels">
-                <span class="btn-icon">🗂️</span>
-                <span>LEVELS (1–15)</span>
-              </button>
+
+              <div class="hero-sub-buttons">
+                <button id="btn-levels" class="game-btn btn-sub-levels">
+                  <span>🗂️</span>
+                  <span>LEVELS (1–15)</span>
+                </button>
+                <button id="btn-howto" class="game-btn btn-sub-howto">
+                  <span>📘</span>
+                  <span>HOW TO PLAY</span>
+                </button>
+                <button id="btn-progress" class="game-btn btn-glass btn-sm">
+                  <span>🏆</span>
+                  <span>PROGRESS</span>
+                </button>
+                <button id="btn-sound-toggle" class="game-btn btn-glass btn-sm">
+                  <span id="home-sound-icon">🔊</span>
+                  <span id="home-sound-text">SOUND ON</span>
+                </button>
+              </div>
             </div>
 
             <!-- Two Challenge Modes Explained -->
             <div class="challenges-explainer">
-              <div class="section-mini-label">TWO INTEGRATED CHALLENGES</div>
+              <div class="section-mini-label">TWO WAYS TO PLAY IN EVERY MISSION</div>
               <div class="challenge-pillar-grid">
                 <article class="pillar-card pillar-arrange">
                   <div class="pillar-head">
                     <span class="pillar-icon">🧩</span>
                     <h3>1. Arrange the Code</h3>
                   </div>
-                  <p>Drag randomly shuffled C++ lines into the right top-to-bottom sequence.</p>
+                  <p>Drag colourful C++ statement blocks into the right top-to-bottom sequence.</p>
                 </article>
                 <article class="pillar-card pillar-debug">
                   <div class="pillar-head">
-                    <span class="pillar-icon">🐞</span>
+                    <span class="pillar-icon">🛠️</span>
                     <h3>2. Find &amp; Fix the Errors</h3>
                   </div>
-                  <p>Spot broken syntax, click a line to edit it, and run clean C++ code.</p>
+                  <p>Spot syntax mistakes, click a line to edit it, and make the program pass.</p>
                 </article>
               </div>
             </div>
 
-            <!-- Utility Navigation & Bonus Modes -->
-            <div class="home-utility-row">
-              <button id="btn-howto" class="game-btn btn-glass btn-sm">
-                <span>📘</span>
-                <span>HOW TO PLAY</span>
-              </button>
-              <button id="btn-progress" class="game-btn btn-glass btn-sm">
-                <span>🏆</span>
-                <span>MY PROGRESS</span>
-              </button>
-              <button id="btn-sound-toggle" class="game-btn btn-glass btn-sm">
-                <span id="home-sound-icon">🔊</span>
-                <span id="home-sound-text">SOUND ON</span>
-              </button>
-            </div>
-
+            <!-- Bonus Challenges & Error Solver -->
             <div class="special-strip">
-              <div class="strip-label">BONUS MODES &amp; DEBUGGER</div>
+              <div class="strip-label">BONUS CHALLENGES &amp; DEBUGGER</div>
               <div class="strip-buttons">
                 <button class="mode-pill mode-time" data-special="time">
                   <span>⏱️</span> Speed Challenge
                 </button>
                 <button class="mode-pill mode-broken" data-special="broken">
-                  <span>🛠️</span> Broken Mission
+                  <span>🐞</span> Broken Mission
                 </button>
                 <button class="mode-pill mode-boss" data-special="boss">
                   <span>👑</span> Boss Level
@@ -133,15 +162,15 @@
             </div>
           </div>
 
-          <!-- RIGHT: Lightweight 3D-Inspired Interactive Coding Environment Showcase -->
+          <!-- RIGHT: Visual Preview of Colourful Scratch-Style C++ Blocks & Floating Symbols -->
           <div class="home-visual-stage" aria-hidden="true">
-            <!-- Subtle CSS Floating C++ Symbols -->
+            <!-- Lightweight Floating C++ Symbols & Mini Coding Blocks -->
             <span class="float-sym sym-1">{ }</span>
             <span class="float-sym sym-2">&lt;&lt;</span>
             <span class="float-sym sym-3">#include</span>
-            <span class="float-sym sym-4">int</span>
+            <span class="float-sym sym-4">int x = 5;</span>
             <span class="float-sym sym-5">return 0;</span>
-            <span class="float-sym sym-6">;</span>
+            <span class="float-sym sym-6">cout</span>
 
             <div class="stage-3d-scene">
               <div class="stage-3d-card glass-panel">
@@ -150,42 +179,42 @@
                     <span class="tdot t-red"></span>
                     <span class="tdot t-amber"></span>
                     <span class="tdot t-green"></span>
-                    <span class="stage-filename">main.cpp • C++ Lab Preview</span>
+                    <span class="stage-filename">blocks_preview.cpp</span>
                   </div>
-                  <span class="stage-chip">15 LEVELS OPEN</span>
+                  <span class="stage-chip">SCRATCH-STYLE C++</span>
                 </div>
 
+                <!-- Colourful C++ Coding Blocks Visual Preview -->
                 <div class="stage-blocks-stack">
-                  <div class="demo-block demo-b1">
-                    <span class="demo-num">01</span>
-                    <code><span class="syn-prep">#include &lt;iostream&gt;</span></code>
-                    <span class="demo-tag tag-ok">Ordered</span>
+                  <div class="preview-block pblk-header demo-b1">
+                    <span class="pblk-pill">HEADER</span>
+                    <code>#include &lt;iostream&gt;</code>
                   </div>
-                  <div class="demo-block demo-b2">
-                    <span class="demo-num">02</span>
-                    <code><span class="syn-kw">using namespace std</span>;</code>
-                    <span class="demo-tag tag-ok">Ordered</span>
+                  <div class="preview-block pblk-func demo-b2">
+                    <span class="pblk-pill">MAIN</span>
+                    <code>int main() {</code>
                   </div>
-                  <div class="demo-block demo-b3">
-                    <span class="demo-num">03</span>
-                    <code><span class="syn-kw">int</span> main() {</code>
-                    <span class="demo-tag tag-ok">Entry</span>
+                  <div class="preview-block pblk-var demo-b3">
+                    <span class="pblk-pill">VAR</span>
+                    <code>int score = 10;</code>
                   </div>
-                  <div class="demo-block demo-b4 demo-fix">
-                    <span class="demo-num">04</span>
-                    <code><span class="syn-kw">cout</span> &lt;&lt; <span class="syn-str">"Hello, C++!"</span>;</code>
-                    <span class="demo-tag tag-fixed">✓ Fixed</span>
+                  <div class="preview-block pblk-cond demo-b4">
+                    <span class="pblk-pill">LOGIC</span>
+                    <code>if (score &gt;= 5) {</code>
                   </div>
-                  <div class="demo-block demo-b5">
-                    <span class="demo-num">05</span>
-                    <code><span class="syn-kw">return</span> <span class="syn-num">0</span>; }</code>
-                    <span class="demo-tag tag-ok">Complete</span>
+                  <div class="preview-block pblk-loop demo-b5">
+                    <span class="pblk-pill">LOOP</span>
+                    <code>for (int i = 1; i &lt;= 3; i++)</code>
+                  </div>
+                  <div class="preview-block pblk-output demo-b6">
+                    <span class="pblk-pill">OUTPUT</span>
+                    <code>cout &lt;&lt; "Great Code!" &lt;&lt; endl;</code>
                   </div>
                 </div>
 
                 <div class="stage-terminal-mini">
-                  <span class="mini-prompt">&gt; Output:</span>
-                  <span class="mini-out">Hello, C++!</span>
+                  <span class="mini-prompt">&gt; Terminal:</span>
+                  <span class="mini-out">Great Code!</span>
                   <span class="mini-badge">✓ PASS</span>
                 </div>
               </div>
@@ -193,32 +222,32 @@
           </div>
         </div>
 
-        <!-- Inline Quick HOW TO PLAY Section on Front Page -->
+        <!-- Compact Quick HOW TO PLAY Section -->
         <div class="home-howto-strip glass-panel">
           <div class="howto-strip-head">
             <span class="howto-strip-badge">📘 HOW TO PLAY</span>
-            <span class="howto-strip-sub">Start in seconds — unlimited attempts, hints, and replays</span>
+            <span class="howto-strip-sub">Clean 3-step loop — unlimited hints, retries, and all 15 levels open</span>
           </div>
           <div class="howto-mini-grid">
             <div class="howto-mini-step">
               <span class="mini-step-num">1</span>
               <div>
-                <strong>Pick Any Level</strong>
-                <p>Choose from 15 unlocked beginner, intermediate, or advanced missions.</p>
+                <strong>Choose Any Mission</strong>
+                <p>Hit PLAY NOW or open LEVELS to pick Beginner, Intermediate, or Advanced C++.</p>
               </div>
             </div>
             <div class="howto-mini-step">
               <span class="mini-step-num">2</span>
               <div>
-                <strong>Arrange or Fix Lines</strong>
-                <p>Drag blocks into numbered slots or click any buggy line to edit &amp; repair it.</p>
+                <strong>Snap &amp; Debug Blocks</strong>
+                <p>Drag colour-coded blocks into slots or click ✏️ Edit to fix errors in broken lines.</p>
               </div>
             </div>
             <div class="howto-mini-step">
               <span class="mini-step-num">3</span>
               <div>
-                <strong>Run, Check &amp; Learn</strong>
-                <p>Preview simulated output, earn up to 3 stars, and read line-by-line lessons.</p>
+                <strong>Run &amp; Earn Stars</strong>
+                <p>Preview simulated output, collect stars &amp; badges, and learn line-by-line.</p>
               </div>
             </div>
           </div>
@@ -600,7 +629,8 @@
       <!-- Mode Switcher: Analyze Workspace/Custom Code OR 15 Debugging Challenges -->
       <div class="es-mode-tabs">
         <button class="cat-tab active" id="es-tab-analyzer">🔍 ANALYZE MY CODE</button>
-        <button class="cat-tab" id="es-tab-challenges">🐞 15 DEBUGGING CHALLENGES (<span id="es-solved-count">0</span>/15)</button>
+        <button class="cat-tab" id="es-tab-challenges">🐞 15 DEBUGGING CHALLENGES (<span
+            id="es-solved-count">0</span>/15)</button>
       </div>
 
       <!-- 15 Debugging Challenges Selector Strip -->
@@ -617,7 +647,8 @@
         <div class="es-editor-pane">
           <div class="es-pane-head">
             <span>📝 C++ CODE EDITOR (Edit or Fix Code Below)</span>
-            <button class="game-btn btn-glass btn-xs" id="es-btn-load-workspace" title="Load blocks currently in BUILD YOUR CODE">
+            <button class="game-btn btn-glass btn-xs" id="es-btn-load-workspace"
+              title="Load blocks currently in BUILD YOUR CODE">
               📥 LOAD WORKSPACE
             </button>
           </div>

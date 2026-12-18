@@ -189,14 +189,35 @@
       this.onUpdate(this.slots);
     }
 
+    getBlockCategory(rawCode) {
+      const code = (rawCode || '').trim();
+      if (/^#include\b/.test(code) || /^using\s+namespace\b/.test(code)) {
+        return { cls: 'blk-header', tag: 'HEADER' };
+      }
+      if (/^(for|while)\b/.test(code)) {
+        return { cls: 'blk-loop', tag: 'LOOP' };
+      }
+      if (/^(\}?\s*else\b|if\s*\()/.test(code)) {
+        return { cls: 'blk-cond', tag: 'LOGIC' };
+      }
+      if (/\bcout\b/.test(code)) {
+        return { cls: 'blk-output', tag: 'OUTPUT' };
+      }
+      if (/^int\s+main\s*\(/.test(code) || /^return\b/.test(code) || /^[{}]$/.test(code)) {
+        return { cls: 'blk-func', tag: 'MAIN' };
+      }
+      return { cls: 'blk-var', tag: 'VAR' };
+    }
+
     createBlockElement(block, origin, index) {
       const isEditing =
         this.editingTarget &&
         this.editingTarget.origin === origin &&
         this.editingTarget.index === index;
 
+      const category = this.getBlockCategory(block.code);
       const el = document.createElement('div');
-      el.className = 'code-block' + (block.wasEdited ? ' was-edited' : '');
+      el.className = 'code-block ' + category.cls + (block.wasEdited ? ' was-edited' : '');
       el.setAttribute('draggable', isEditing ? 'false' : 'true');
       el.dataset.origin = origin;
       el.dataset.index = String(index);
@@ -250,6 +271,11 @@
         }, 15);
         return el;
       }
+
+      const catPill = document.createElement('span');
+      catPill.className = 'block-cat-tag';
+      catPill.textContent = category.tag;
+      el.appendChild(catPill);
 
       const codeSpan = document.createElement('code');
       codeSpan.className = 'block-code';

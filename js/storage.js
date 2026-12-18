@@ -35,11 +35,11 @@
       solvedDebugChallenges: [],
       badges: [],
       settings: {
-        soundEnabled: true,
-        musicEnabled: true,
-        voiceEnabled: true,
-        musicVolume: 0.35,
-        sfxVolume: 0.65
+        soundEnabled: false,
+        musicEnabled: false,
+        voiceEnabled: false,
+        musicVolume: 0,
+        sfxVolume: 0
       }
     };
   }
@@ -67,7 +67,7 @@
           specialModes: Object.assign({}, def.specialModes, parsed.specialModes || {}),
           solvedDebugChallenges: Array.isArray(parsed.solvedDebugChallenges) ? parsed.solvedDebugChallenges : [],
           badges: Array.isArray(parsed.badges) ? parsed.badges : [],
-          settings: Object.assign({}, def.settings, parsed.settings || {})
+          settings: def.settings
         };
       } catch (e) {
         return getDefaultState();

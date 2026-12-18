@@ -39,20 +39,9 @@
       this.esHighlightState = 'none'; // 'none' | 'error' | 'hint' | 'fixed'
 
       this.bindUI();
-      this.syncAudioUI();
       this.syncFullscreenUI();
       this.updateHUD();
       this.showScreen('home');
-
-      // Start ambient music gracefully on first user interaction
-      const unlockAudio = () => {
-        this.sound.ensureContext();
-        this.sound.startMusicLoop();
-        window.removeEventListener('pointerdown', unlockAudio);
-        window.removeEventListener('keydown', unlockAudio);
-      };
-      window.addEventListener('pointerdown', unlockAudio);
-      window.addEventListener('keydown', unlockAudio);
     }
 
     // Fisher-Yates shuffle guaranteeing scrambled order different from correctOrder
@@ -99,32 +88,9 @@
     }
 
     syncAudioUI() {
-      const s = this.storage.getSettings();
-      const soundOn = s.soundEnabled;
-
-      document.getElementById('hud-sound-icon').textContent = soundOn ? '🔊' : '🔇';
-      const homeIcon = document.getElementById('home-sound-icon');
-      if (homeIcon) homeIcon.textContent = soundOn ? '🔊' : '🔇';
-      const homeText = document.getElementById('home-sound-text');
-      if (homeText) homeText.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF';
-
-      document.getElementById('hud-voice-icon').textContent = (soundOn && s.voiceEnabled) ? '🗣️' : '🤫';
-      document.getElementById('hud-voice-label').textContent = (soundOn && s.voiceEnabled) ? 'VOICE ON' : 'VOICE OFF';
-
-      document.getElementById('opt-sound-enabled').checked = s.soundEnabled;
-      document.getElementById('opt-music-enabled').checked = s.musicEnabled;
-      document.getElementById('opt-voice-enabled').checked = s.voiceEnabled;
-      document.getElementById('opt-music-vol').value = Math.round(s.musicVolume * 100);
-      document.getElementById('lbl-music-vol').textContent = `${Math.round(s.musicVolume * 100)}%`;
-      document.getElementById('opt-sfx-vol').value = Math.round(s.sfxVolume * 100);
-      document.getElementById('lbl-sfx-vol').textContent = `${Math.round(s.sfxVolume * 100)}%`;
-
-      this.sound.applyVolumes();
-      if (s.soundEnabled && s.musicEnabled) {
-        this.sound.startMusicLoop();
-      } else {
-        this.sound.stopMusicLoop();
-      }
+      // Audio, background music, and voice narration are permanently disabled.
+      this.sound.stopMusicLoop();
+      this.sound.stopSpeaking();
     }
 
     syncFullscreenUI() {
@@ -1075,58 +1041,6 @@
       onClick('btn-play-back', () => {
         this.sound.stopSpeaking();
         this.showScreen('levels');
-      });
-
-      // Sound & Voice Quick Toggles
-      onClick('btn-sound-toggle', () => {
-        const s = this.storage.getSettings();
-        this.storage.updateSettings({ soundEnabled: !s.soundEnabled });
-        this.syncAudioUI();
-      });
-
-      onClick('btn-hud-voice', () => {
-        const s = this.storage.getSettings();
-        const next = !s.voiceEnabled;
-        this.storage.updateSettings({ voiceEnabled: next });
-        if (!next) this.sound.stopSpeaking();
-        this.syncAudioUI();
-      });
-
-      onClick('btn-hud-sound', () => {
-        document.getElementById('modal-audio').classList.remove('hidden');
-      });
-
-      onClick('btn-close-audio', () => {
-        document.getElementById('modal-audio').classList.add('hidden');
-      });
-
-      onClick('btn-done-audio', () => {
-        document.getElementById('modal-audio').classList.add('hidden');
-      });
-
-      // Audio settings inputs
-      document.getElementById('opt-sound-enabled').addEventListener('change', (e) => {
-        this.storage.updateSettings({ soundEnabled: e.target.checked });
-        this.syncAudioUI();
-      });
-      document.getElementById('opt-music-enabled').addEventListener('change', (e) => {
-        this.storage.updateSettings({ musicEnabled: e.target.checked });
-        this.syncAudioUI();
-      });
-      document.getElementById('opt-voice-enabled').addEventListener('change', (e) => {
-        this.storage.updateSettings({ voiceEnabled: e.target.checked });
-        if (!e.target.checked) this.sound.stopSpeaking();
-        this.syncAudioUI();
-      });
-      document.getElementById('opt-music-vol').addEventListener('input', (e) => {
-        const v = Number(e.target.value) / 100;
-        this.storage.updateSettings({ musicVolume: v });
-        this.syncAudioUI();
-      });
-      document.getElementById('opt-sfx-vol').addEventListener('input', (e) => {
-        const v = Number(e.target.value) / 100;
-        this.storage.updateSettings({ sfxVolume: v });
-        this.syncAudioUI();
       });
 
       // Special Mode Quick Strip on Home

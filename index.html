@@ -8,19 +8,14 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 
-<body class="is-home">
-  <!-- Fullscreen 3D Coding Laboratory Canvas (hidden/covered by light theme on Home) -->
-  <canvas id="bg-canvas" aria-label="3D C++ Coding Laboratory"></canvas>
+<body>
+  <!-- Soft Lavender & Blue Layered Backdrop -->
+  <div class="bg-soft-backdrop" aria-hidden="true"></div>
 
-  <!-- Lightweight backdrop layers -->
-  <div class="bg-aurora" aria-hidden="true"></div>
-  <div class="bg-code-grid" aria-hidden="true"></div>
-  <div class="vignette-overlay" aria-hidden="true"></div>
-
-  <!-- Top Persistent HUD Controls -->
+  <!-- Top Persistent HUD Controls (No Audio/Voice Controls) -->
   <header class="top-hud" id="top-hud">
     <div class="hud-brand" id="hud-brand-home" title="Go to Home Screen">
-      <span class="brand-chip">C++ LAB</span>
+      <span class="brand-chip">&lt;/&gt; C++</span>
       <span class="brand-text">LINE ORDER</span>
     </div>
     <div class="hud-stats">
@@ -36,14 +31,6 @@
         <span>🩺</span>
         <span class="hud-btn-label">ERROR SOLVER</span>
       </button>
-      <button class="hud-btn" id="btn-hud-voice" title="Toggle Voice Coach">
-        <span id="hud-voice-icon">🗣️</span>
-        <span class="hud-btn-label" id="hud-voice-label">VOICE ON</span>
-      </button>
-      <button class="hud-btn" id="btn-hud-sound" title="Audio & Volume Settings">
-        <span id="hud-sound-icon">🔊</span>
-        <span class="hud-btn-label">AUDIO</span>
-      </button>
       <button class="hud-btn" id="btn-fullscreen" title="Toggle Fullscreen Mode">
         <span id="fullscreen-icon">⛶</span>
         <span class="hud-btn-label" id="fullscreen-label">FULLSCREEN</span>
@@ -51,58 +38,83 @@
     </div>
   </header>
 
-  <!-- ==================== 1. HOME SCREEN (MINIMAL STRICT LIGHT THEME) ==================== -->
+  <!-- ==================== 1. HOME SCREEN ==================== -->
   <main id="ui-root">
     <section id="screen-home" class="screen active">
-      <div class="home-minimal-layout">
-        <!-- LEFT COLUMN: Title, Tagline, Large PLAY NOW, Small HOW TO PLAY -->
-        <div class="home-minimal-copy">
-          <h1 class="home-light-title">LINE ORDER</h1>
-          <p class="home-light-tagline">Think. Arrange. Debug. Code.</p>
+      <div class="home-balanced-layout">
+        <!-- LEFT: Coding-Inspired Logo + Title, Tagline, PLAY NOW, HOW TO PLAY -->
+        <div class="home-intro">
+          <div class="home-logo-lockup">
+            <div class="coding-logo" aria-hidden="true">
+              <svg viewBox="0 0 56 56" width="44" height="44" fill="none">
+                <rect x="6" y="7" width="32" height="11" rx="5.5" fill="#4f8ef7" />
+                <rect x="14" y="22.5" width="36" height="11" rx="5.5" fill="#8b6cf6" />
+                <rect x="8" y="38" width="28" height="11" rx="5.5" fill="#34b885" />
+                <circle cx="42" cy="12.5" r="3" fill="#f59e42" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="home-title">LINE ORDER</h1>
+              <p class="home-tagline">Think. Arrange. Debug. Code.</p>
+            </div>
+          </div>
 
-          <div class="home-light-actions">
-            <button id="btn-play-game" class="btn-light-play">
+          <div class="home-cta-stack">
+            <button id="btn-play-game" class="btn-play-main">
               <span>▶</span>
               <span>PLAY NOW</span>
             </button>
 
-            <button id="btn-howto" class="btn-light-howto">
+            <button id="btn-howto" class="btn-howto-small">
               <span>📘</span>
               <span>HOW TO PLAY</span>
             </button>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Simple Pastel Illustration of Colourful C++ Coding Blocks -->
-        <div class="home-blocks-illustration" aria-hidden="true">
-          <div class="pastel-code-card">
-            <div class="pastel-card-top">
-              <span class="pdot pdot-lav"></span>
-              <span class="pdot pdot-cyan"></span>
-              <span class="pdot pdot-peach"></span>
-              <span class="pastel-card-label">main.cpp</span>
-            </div>
+        <!-- RIGHT: Shuffled -> Correctly Arranged Block-Coding Puzzle Illustration -->
+        <div class="home-puzzle-showcase" aria-hidden="true">
+          <div class="puzzle-showcase-card">
+            <div class="puzzle-split">
+              <!-- Shuffled Preview -->
+              <div class="puzzle-col puzzle-col-shuffled">
+                <div class="puzzle-col-label">Shuffled</div>
+                <div class="mini-pblock mp-orange">return 0;</div>
+                <div class="mini-pblock mp-blue">#include &lt;iostream&gt;</div>
+                <div class="mini-pblock mp-green">cout &lt;&lt; "Hello World";</div>
+                <div class="mini-pblock mp-purple">int main() {</div>
+                <div class="mini-pblock mp-purple">}</div>
+              </div>
 
-            <div class="pastel-blocks-list">
-              <div class="pastel-block pb-lavender">
-                <span class="pb-tag">HEADER</span>
-                <code>#include &lt;iostream&gt;</code>
+              <div class="puzzle-arrow" aria-hidden="true">
+                <span class="arrow-pill">Arrange →</span>
               </div>
-              <div class="pastel-block pb-blue">
-                <span class="pb-tag">MAIN</span>
-                <code>int main() {</code>
-              </div>
-              <div class="pastel-block pb-peach">
-                <span class="pb-tag">VAR</span>
-                <code>int score = 10;</code>
-              </div>
-              <div class="pastel-block pb-cyan">
-                <span class="pb-tag">OUTPUT</span>
-                <code>cout &lt;&lt; "Hello, C++!";</code>
-              </div>
-              <div class="pastel-block pb-mint">
-                <span class="pb-tag">END</span>
-                <code>return 0; }</code>
+
+              <!-- Connected Vertical Puzzle-Piece Blocks -->
+              <div class="puzzle-col puzzle-col-arranged">
+                <div class="puzzle-col-label label-ok">✓ Correct Order</div>
+                <div class="puzzle-stack">
+                  <div class="puz-piece puz-blue">
+                    <span class="puz-dot">🟦</span>
+                    <code>#include &lt;iostream&gt;</code>
+                  </div>
+                  <div class="puz-piece puz-purple">
+                    <span class="puz-dot">🟪</span>
+                    <code>int main() {</code>
+                  </div>
+                  <div class="puz-piece puz-green">
+                    <span class="puz-dot">🟩</span>
+                    <code>cout &lt;&lt; "Hello World";</code>
+                  </div>
+                  <div class="puz-piece puz-orange">
+                    <span class="puz-dot">🟧</span>
+                    <code>return 0;</code>
+                  </div>
+                  <div class="puz-piece puz-purple puz-last">
+                    <span class="puz-dot">🟪</span>
+                    <code>}</code>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -158,17 +170,21 @@
       </div>
 
       <div class="play-grid">
-        <!-- LEFT SIDE: 3D Teacher Stage + Friendly Teacher Speech Bubble -->
+        <!-- LEFT SIDE: Lightweight Coach Byte Guide Card -->
         <aside class="play-left">
-          <div class="teacher-stage-spacer" aria-hidden="true"></div>
-          <div class="teacher-bubble glass-panel">
-            <div class="teacher-header">
-              <span class="teacher-tag">👩‍🏫 COACH BYTE (C++ TEACHER)</span>
-              <button class="speak-btn" id="btn-speak-question" title="Read instruction aloud">🔊 Read</button>
+          <div class="coach-card glass-panel">
+            <div class="coach-avatar-wrap" aria-hidden="true">
+              <div class="coach-avatar">👩‍🏫</div>
+              <span class="coach-mood-pill" id="coach-mood-pill">😊 Ready</span>
             </div>
-            <p id="teacher-message">
-              Welcome to the lab! Drag the shuffled C++ blocks on the right into the numbered slots in order.
-            </p>
+            <div class="teacher-bubble">
+              <div class="teacher-header">
+                <span class="teacher-tag">COACH BYTE • C++ GUIDE</span>
+              </div>
+              <p id="teacher-message">
+                Welcome to the lab! Drag the shuffled C++ blocks on the right into the numbered slots in order.
+              </p>
+            </div>
           </div>
         </aside>
 
@@ -417,47 +433,6 @@
     </div>
   </div>
 
-  <!-- ==================== AUDIO & VOICE SETTINGS MODAL ==================== -->
-  <div id="modal-audio" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card glass-panel small-modal">
-      <div class="modal-top">
-        <h3>🔊 SOUND & VOICE SETTINGS</h3>
-        <button class="close-x" id="btn-close-audio">✕</button>
-      </div>
-      <div class="settings-list">
-        <label class="setting-row">
-          <span>Master Sound Effects</span>
-          <input type="checkbox" id="opt-sound-enabled" />
-        </label>
-        <label class="setting-row">
-          <span>Background Lab Music</span>
-          <input type="checkbox" id="opt-music-enabled" />
-        </label>
-        <label class="setting-row">
-          <span>Friendly English Voice Coach</span>
-          <input type="checkbox" id="opt-voice-enabled" />
-        </label>
-        <div class="setting-slider">
-          <div class="slider-labels">
-            <span>Music Volume</span>
-            <span id="lbl-music-vol">35%</span>
-          </div>
-          <input type="range" id="opt-music-vol" min="0" max="100" value="35" />
-        </div>
-        <div class="setting-slider">
-          <div class="slider-labels">
-            <span>SFX & Voice Volume</span>
-            <span id="lbl-sfx-vol">65%</span>
-          </div>
-          <input type="range" id="opt-sfx-vol" min="0" max="100" value="65" />
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button class="game-btn btn-primary" id="btn-done-audio">DONE</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ==================== RESET PROGRESS CONFIRM MODAL ==================== -->
   <div id="modal-confirm-reset" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card glass-panel small-modal text-center">
@@ -585,8 +560,7 @@
     </div>
   </div>
 
-  <!-- Scripts: Local Three.js + Modular Game Architecture -->
-  <script src="vendor/three.min.js"></script>
+  <!-- Scripts: Lightweight Modular Game Architecture (No Heavy 3D / No Audio) -->
   <script src="js/levels.js"></script>
   <script src="js/cppSimulator.js"></script>
   <script src="js/errorSolver.js"></script>

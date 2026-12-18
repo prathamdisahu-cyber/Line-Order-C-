@@ -203,7 +203,10 @@
       if (/\bcout\b/.test(code)) {
         return { cls: 'blk-output', tag: 'OUTPUT' };
       }
-      if (/^int\s+main\s*\(/.test(code) || /^return\b/.test(code) || /^[{}]$/.test(code)) {
+      if (/^return\b/.test(code)) {
+        return { cls: 'blk-var', tag: 'RETURN' };
+      }
+      if (/^int\s+main\s*\(/.test(code) || /^[{}]$/.test(code)) {
         return { cls: 'blk-func', tag: 'MAIN' };
       }
       return { cls: 'blk-var', tag: 'VAR' };

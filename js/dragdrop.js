@@ -219,8 +219,10 @@
         this.editingTarget.index === index;
 
       const category = this.getBlockCategory(block.code);
+      const isStartBlock = /^#include\b/.test((block.code || '').trim());
+      const shapeCls = isStartBlock ? 'blk-shape-start' : 'blk-shape-stack';
       const el = document.createElement('div');
-      el.className = 'code-block ' + category.cls + (block.wasEdited ? ' was-edited' : '');
+      el.className = 'code-block ' + category.cls + ' ' + shapeCls + (block.wasEdited ? ' was-edited' : '');
       el.setAttribute('draggable', isEditing ? 'false' : 'true');
       el.dataset.origin = origin;
       el.dataset.index = String(index);

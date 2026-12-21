@@ -72,50 +72,41 @@
           </div>
         </div>
 
-        <!-- RIGHT: Shuffled -> Correctly Arranged Block-Coding Puzzle Illustration -->
+        <!-- RIGHT: Clean Block-Coding Preview Card -->
         <div class="home-puzzle-showcase" aria-hidden="true">
           <div class="puzzle-showcase-card">
-            <div class="puzzle-split">
-              <!-- Shuffled Preview -->
-              <div class="puzzle-col puzzle-col-shuffled">
-                <div class="puzzle-col-label">Shuffled</div>
-                <div class="mini-pblock mp-orange">return 0;</div>
-                <div class="mini-pblock mp-blue">#include &lt;iostream&gt;</div>
-                <div class="mini-pblock mp-green">cout &lt;&lt; "Hello World";</div>
-                <div class="mini-pblock mp-purple">int main() {</div>
-                <div class="mini-pblock mp-purple">}</div>
+            <div class="preview-card-header">
+              <div class="preview-dots">
+                <span class="pdot pdot-rose"></span>
+                <span class="pdot pdot-amber"></span>
+                <span class="pdot pdot-green"></span>
               </div>
+              <span class="preview-filename">hello.cpp</span>
+              <span class="preview-chip">C++ Blocks</span>
+            </div>
 
-              <div class="puzzle-arrow" aria-hidden="true">
-                <span class="arrow-pill">Arrange →</span>
+            <div class="puzzle-stack">
+              <div class="puz-piece puz-blue">
+                <code>#include &lt;iostream&gt;</code>
               </div>
+              <div class="puz-piece puz-purple">
+                <code>int main() {</code>
+              </div>
+              <div class="puz-piece puz-green puz-indent">
+                <code>cout &lt;&lt; "Hello World";</code>
+              </div>
+              <div class="puz-piece puz-orange puz-indent">
+                <code>return 0;</code>
+              </div>
+              <div class="puz-piece puz-purple puz-last">
+                <code>}</code>
+              </div>
+            </div>
 
-              <!-- Connected Vertical Puzzle-Piece Blocks -->
-              <div class="puzzle-col puzzle-col-arranged">
-                <div class="puzzle-col-label label-ok">✓ Correct Order</div>
-                <div class="puzzle-stack">
-                  <div class="puz-piece puz-blue">
-                    <span class="puz-dot">🟦</span>
-                    <code>#include &lt;iostream&gt;</code>
-                  </div>
-                  <div class="puz-piece puz-purple">
-                    <span class="puz-dot">🟪</span>
-                    <code>int main() {</code>
-                  </div>
-                  <div class="puz-piece puz-green">
-                    <span class="puz-dot">🟩</span>
-                    <code>cout &lt;&lt; "Hello World";</code>
-                  </div>
-                  <div class="puz-piece puz-orange">
-                    <span class="puz-dot">🟧</span>
-                    <code>return 0;</code>
-                  </div>
-                  <div class="puz-piece puz-purple puz-last">
-                    <span class="puz-dot">🟪</span>
-                    <code>}</code>
-                  </div>
-                </div>
-              </div>
+            <div class="preview-output-bar">
+              <span class="po-label">Output</span>
+              <code class="po-value">Hello World</code>
+              <span class="po-check">✓</span>
             </div>
           </div>
         </div>
